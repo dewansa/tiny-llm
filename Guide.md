@@ -1,7 +1,9 @@
 # One word ahead
 ## Instructor guide for a two-hour class
 
-**Open Lesson.html and Playground.html in two browser tabs.** They contain the animations, real measurements and saved stories. The saved demos work without Wi-Fi. Print Worksheet.html for each student or let them type straight into the page and save it as PDF before closing. Use a desktop browser after downloading and unzipping the files. A GitHub preview will show source code.
+**For the first session, start with Beginner.html.** It teaches the subject through a worked example and gives feedback at each step. Use Live-route.html if presenting the reading lesson. Its timings include guided practice. Students can open that same Beginner.html on their own. Share Worksheet.html for additional practice.
+
+The rest of this guide is an **alternative route using animated slides**. Choose one route for the two hours. For the slide route, open Lesson.html and Playground.html in two browser tabs. They contain the animations, real measurements and saved stories. The saved demos work without Wi-Fi. Print Worksheet.html for each student or let them type straight into the page and save it as PDF before closing. Use a desktop browser after downloading and unzipping the files. A GitHub preview will show source code.
 
 The lesson asks whether a network can learn to write a story by making one small prediction at a time. By 11 AM, students should be able to point to the input and label, explain why the future is hidden, distinguish feedback from a weight update and challenge an impressive score.
 
@@ -83,3 +85,9 @@ python generate.py runs/medium/16384.pt "Once upon a time, a shy dragon" --seed 
 ## Teaching boundaries
 
 The token and ID example uses the GPU tokenizer. The notebook then switches to an eight-word classroom vocabulary so every value fits on screen. The arrows, toy scores and one-weight curve illustrate mechanics. Charts, story outputs, head weights and the measured batch comparison come from the included experiments. Encoded punctuation and incomplete bytes can appear in raw samples. Preserve them when discussing cleaning. Never promise factual answers, classroom-safe unreviewed generation or a general scaling law from three models.
+
+## Optional lab after the exit ticket
+
+For a five-minute variation, replace the last-quarter discussion with **slides 42–44**. Move both words in the rotary diagram. Ask which feature will help most, then reveal the two seeds. For a second five minutes use **slides 45–47** to see what happens when the models revisit the training stories. Ask when another pass becomes poor value.
+
+The first study stays fixed at 268 million tokens. For a live comparison, start the server, choose **Live writing** and alternate between **16,384** and **65,536 · extended** for the same size. Keep the prompt and seed fixed. Open Followup.html for the detailed methods. The saved training rewind, attention and blind vote tabs still show the first study.

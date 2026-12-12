@@ -56,5 +56,27 @@ class Checks(unittest.TestCase):
         self.assertLess(errors[-1], errors[0]/10)
 
 
+class Followup(unittest.TestCase):
+    def test_all_variants_are_causal(self):
+        from variants import variant
+        torch.set_num_threads(2)
+        ids = torch.tensor([[6, 5, 3, 2, 1]])
+        edited = ids.clone()
+        edited[0, -1] = 7
+        for name in ("baseline", "rope", "rms", "swiglu", "combined"):
+            with self.subTest(name=name), torch.no_grad():
+                net = variant(name)
+                torch.testing.assert_close(net(ids)[:, :-1], net(edited)[:, :-1])
+
+    def test_sampling_on_model_device(self):
+        from generate import sample
+        from tokenizers import Tokenizer
+        tokenizer = Tokenizer.from_file("runs/tokenizer.json")
+        cfg = Config(tokenizer.get_vocab_size(), 16, 1, 32, 2)
+        for device in (["cpu", "cuda"] if torch.cuda.is_available() else ["cpu"]):
+            row = sample(GPT(cfg).to(device), tokenizer, "Lily", count=3)
+            self.assertEqual(len(row["best"]), 8)
+
+
 if __name__ == "__main__":
     unittest.main()

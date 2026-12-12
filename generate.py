@@ -39,8 +39,8 @@ def sample(model, tokenizer, prompt, count=60, temperature=.8, top_k=50, seed=17
     ids = prefix.copy()
     generated = []
     for i in range(count):
-        window = torch.tensor([ids[-model.cfg.context:]])
-        logits = model(window, last_only=True)[0, -1]
+        window = torch.tensor([ids[-model.cfg.context:]], device=model.token.weight.device)
+        logits = model(window, last_only=True)[0, -1].cpu()
         probs = distribution(logits, temperature, top_k)
         if i == 0:
             values, keys = probs.topk(8)

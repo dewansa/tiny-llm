@@ -308,6 +308,49 @@ table(['Operation','Output shape','What changed?'],[['Token IDs','[64, 256]','On
 slide('Where did the evidence come from?','The lesson combines an eight-feature teaching example with measurements from real training runs.',()=>{
 pair('<div class="label">DATA AND METHOD</div><p class="quote">Eldan &amp; Li, <i>TinyStories</i> (2023)</p><p class="faint">arXiv 2305.07759</p><br><p>Hugging Face · roneneldan/TinyStories<br>Revision f54c09fd · train shards 0–2</p>','<div class="label">REPRODUCE THE FIGURES</div><p>Run data and experiment settings</p><p class="mono mint">runs/ &nbsp; · &nbsp; measurements/</p><br><p>Training code and tensor walkthrough</p><p class="mono mint">model.py &nbsp; · &nbsp; tensor_lab.py</p><br><p>See the experiment report for limits.</p>')},
 'Original references include Vaswani et al., Attention Is All You Need, and Dao et al., FlashAttention. The instructor guide lists sources and commands. All model weights were initialized from scratch.');
+if(D.extra && D.variants){
+section='Bonus lab    /    Changing the machinery';
+slide('What if position were an angle?','Rotary position embeddings turn pairs of query and key features. Moving both words by the same distance preserves their relative angle.',()=>{
+input('Move both tokens',0,7,1,1,k=>{
+let a=arr(10,i=>word(105+123*i,63,i===k?'Lily':i===k+2?'ball':String(i),i===k?G:i===k+2?Y:Q,101));
+const x=390,y=285,r=126,u=k*.42,v=(k+2)*.42;
+a+=`<circle cx="${x}" cy="${y}" r="${r}" stroke="${line}" fill="none" stroke-width="2"/>`+ln(x-r-12,y,x+r+12,y)+ln(x,y-r-12,x,y+r+12)+path(x,y,x+r*Math.cos(u),y-r*Math.sin(u),G)+path(x,y,x+r*Math.cos(v),y-r*Math.sin(v),Y);
+a+=flow(`M${x+66*Math.cos(u)} ${y-66*Math.sin(u)} A66 66 0 0 0 ${x+66*Math.cos(v)} ${y-66*Math.sin(v)}`,B,5);
+canvas(a+t(932,205,'Two positions apart',F,38)+t(932,285,'Same angular gap',B,39)+head(932,359,'One illustrative feature pair'));return 'Positions '+k+' and '+(k+2)})},
+'In the learned-position baseline we add a vector at each position. RoPE rotates pairs inside the query and key instead. The angle per step varies by feature pair. The diagram isolates position with identical starting directions. Position differences then affect the dot product.','If we slide both words three seats, what stays the same?');
+slide('Two ways to change the calculation','Both changes work on the features of one token at a time. Each is tested on its own and then with rotary positions.',()=>{
+choices(['RMS normalization','SwiGLU gating'],n=>{
+if(n===0){
+let a='';let rows=[[2,4,6,8],[-1.34,-.45,.45,1.34],[.37,.73,1.10,1.46]];
+for(let j=0;j<3;j++){let y=82+j*129;a+=t(362,y+11,['Input','LayerNorm','RMSNorm'][j],colors[j],32,'end')+arr(4,i=>pop(word(490+194*i,y,String(rows[j][i]),colors[j],155),j*.48+.06*i,0,j?-92:0))}
+canvas(a+head(663,434,'Rounded example before learned scale and bias'))
+}else{
+canvas(word(129,211,'Input',F,161)+flow('M218 211 Q279 211 319 89 L384 89',G,3,0,true)+flow('M218 211 Q279 211 319 333 L384 333',Y,3,0,true)+word(538,89,'Feature values',G,282)+word(538,333,'Gate via SiLU',Y,282)+flow('M697 89 Q817 89 860 190',G,3,.4,true)+flow('M697 333 Q817 333 860 232',Y,3,.4,true)+dot(890,211,31,B)+t(890,223,'×',K,38)+path(933,211,1048,211,B,.9)+word(1168,211,'Project',B,197)+head(660,431,'Multiply matching features before returning to the original width'))
+}})},
+'LayerNorm subtracts the mean and divides by the standard deviation. RMSNorm scales by the root mean square without recentering. SwiGLU multiplies one learned branch by a smoothly gated branch. We reduce the inner width from 1,536 to 1,024 to match matrix weights.');
+slide('Are newer ingredients always better?','Each variant sees the same 33.55 million token positions in each of two trials. Only the indicated components change.',()=>{
+let rows=['baseline','rope','rms','swiglu','combined'].map((key,i)=>{let both=D.variants.runs.filter(r=>r.name===key),v=both.map(r=>r.history.at(-1).val);return [['Original','Rotary positions','RMSNorm','SwiGLU','All three'][i],fmt(both[0].parameters),v[0].toFixed(4),v[1].toFixed(4),((v[0]+v[1])/2).toFixed(4)]});
+choices(['Make a prediction','Reveal the results'],i=>table(['Variant','Parameters','Seed 41','Seed 42','Mean loss ↓'],i?rows:rows.map(row=>row.slice(0,2).concat(['?','?','?']))))},
+'We kept six heads, six blocks and the same optimizer settings for all models. The results describe short runs on a specific dataset. A small two-seed difference can reverse with longer training or retuning. Counting weights matters because rotary positions remove a position table.');
+section='Bonus lab    /    When to stop';
+slide('What happens if we keep reading?','We restored the original weights, restarted AdamW, finished the unread text and shuffled blocks on later passes.',()=>{
+choices(['Unseen stories','Familiar stories','Gap between them'],mode=>{
+let key=['validation','familiar','gap'][mode],lines=sizes.map((n,i)=>({name:nms[i],c:colors[i],points:D.extra[n].history.map(r=>[r.total_tokens/1e6,r[key]])})),values=lines.flatMap(l=>l.points.map(p=>p[1])),low=Math.floor(Math.min(...values)*10)/10,high=Math.ceil(Math.max(...values)*10)/10;
+chart(lines,{xmin:268,xmax:1074,ymin:low,ymax:high,xticks:[268,400,600,800,1000],yticks:Array.from({length:5},(_,i)=>low+i*(high-low)/4),format:v=>v.toFixed(2),xlabel:'Total tokens processed in millions',ylabel:mode===2?'Unseen loss minus familiar loss':'Loss in nats per token'})
+})},
+'Every point uses a fixed 32,768 positions from each stream. Familiar positions come from the start of the training stream. Validation positions are disjoint. The stream contains 321.7M tokens, so later passes revisit stories. A gap can also reflect the small sample of texts. The restart changes the optimizer state and the learning-rate schedule.');
+slide('Four times the reading, how much gain?','Each model has now processed 1,073,741,824 tokens. Lower held-out loss means a better average prediction.',()=>{
+table(['Model','268M test','1.07B test','Improvement','Extra minutes'],sizes.map((n,i)=>[nms[i],M[n].test.toFixed(4),D.extra[n].test.toFixed(4),(M[n].test-D.extra[n].test).toFixed(4),(D.extra[n].history.at(-1).seconds/60).toFixed(1)]))},
+'This is a follow-up test after viewing initial test results. The old weights were stored in half precision, loaded into FP32 and trained with a fresh optimizer. We did not preserve the original momentum. This is not a clean comparison with a single uninterrupted billion-token schedule.','Would you rather pay for more time or more parameters?');
+slide('Does the ice cube story get better?','Same model size, seed, prompt and sampling rule. One continuation comes before extra training and the other after it.',()=>{
+choices(nms,i=>{
+let h=D.extra[sizes[i]].history, quote=(s,n)=>`<div class="label">${n} TOKENS</div><p class="quote" style="font-size:1.91cqw"><span class="mint">Ben put an ice cube in the sun. After a while, the ice</span>${esc(short(s,195))}</p>`;
+pair(quote(h[0].samples[1],'268M'),quote(h.at(-1).samples[1],'1.07B'))
+},1)},
+'Both samples here were generated in the continuation worker, including the initial sample immediately after loading. A different device can change the sampled sequence. Ask for a physical-plausibility vote and a separate story-coherence vote.');
+}
+
+
 let i=Math.min(slides.length-1,Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
 function show(n){
  i=Math.min(slides.length-1,Math.max(0,n));let s=slides[i];

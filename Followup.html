@@ -1,0 +1,220 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Follow-up • One word ahead</title><style>
+*{box-sizing:border-box}body{margin:auto;max-width:1030px;padding:4vw;background:#fcfbf7;color:#153137;font:18px/1.65 system-ui,sans-serif}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.12;font-weight:400;letter-spacing:-.025em}
+h1{font-size:clamp(46px,6vw,80px);margin:0 0 .45em}h2{font-size:clamp(28px,4vw,42px);border-top:1px solid #a3b9b5;padding-top:.65em;margin-top:1.4em}
+h3{font-size:27px;color:#126354;margin-top:1.5em}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.92em;display:block;overflow:auto}
+th,td{padding:.7em .9em;text-align:left;border-bottom:1px solid #cfdad6}th{background:#17383c;color:#fff;}tbody tr:nth-child(even){background:#e9f2ed}li{margin-bottom:.6em}
+code{background:#dfebe6;color:#184639;padding:.1em .3em;overflow-wrap:anywhere;font-size:.9em}pre{background:#102c31;padding:1em;overflow:auto}
+pre code{color:#dcffed;background:none;padding:0}a,strong{color:#0b6858}blockquote{padding:0 1em;border-left:3px solid #e9a655;margin-left:0;font:1.25em/1.5 Georgia}
+@media print{body{font-size:11pt;background:white;padding:0}h2,h3{break-after:avoid}tr,pre{break-inside:avoid}h1{font-size:34pt}h2{font-size:22pt}}
+</style><body><h1>TinyStories follow-up</h1>
+<p><strong>Can a smaller model catch up by reading four times as much?</strong> Have students vote before you reveal slide 46. All three models improved. Small at 1.07 billion token positions still trailed Medium at 268 million. Medium also fell short of the original Large. Try a second vote on remembering who owned which ball. The ranking changes.</p>
+<p>Loss measures how surprised the model was by the actual next token, averaged over many predictions. Lower is better. Compare scores within a table. The short architecture trials use validation stories, while the three longer runs use a separate test sample. All timings below are from an RTX 4090 and include periodic evaluation.</p>
+<h2>Which architecture should we teach?</h2>
+<p>Use the original model to explain the mechanics, then show slides 42–44. Each recipe processed the same first 33,554,432 tokens in 2,048 updates. These tests use the six-block, 384-feature model, two matched seeds, 64 rows of 256 tokens and a peak rate of 0.001. We kept the corpus, tokenizer, token order and validation window fixed.</p>
+<table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Parameters</th>
+<th>Loss 41</th>
+<th>Loss 42</th>
+<th>Mean</th>
+<th>Mean seconds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Original</td>
+<td>12,318,720</td>
+<td>1.9077</td>
+<td>1.9022</td>
+<td>1.9050</td>
+<td>39.3</td>
+</tr>
+<tr>
+<td>Rotary</td>
+<td>12,220,416</td>
+<td>1.8452</td>
+<td>1.8449</td>
+<td>1.8450</td>
+<td>43.9</td>
+</tr>
+<tr>
+<td>RMSNorm</td>
+<td>12,313,728</td>
+<td>1.9049</td>
+<td>1.9075</td>
+<td>1.9062</td>
+<td>48.6</td>
+</tr>
+<tr>
+<td>SwiGLU</td>
+<td>12,321,792</td>
+<td>1.8521</td>
+<td>1.8464</td>
+<td>1.8493</td>
+<td>43.9</td>
+</tr>
+<tr>
+<td>Combined</td>
+<td>12,218,496</td>
+<td>1.8036</td>
+<td>1.8064</td>
+<td>1.8050</td>
+<td>58.0</td>
+</tr>
+</tbody>
+</table>
+<p>Rotary positions and SwiGLU each lowered loss at both seeds. The combined recipe achieved the lowest validation loss in both runs. It took roughly 48% longer in our implementation. This is an equal-token comparison. The implementation computes rotation angles on each forward pass, and the kernels differ in efficiency. Benchmark tuned code before making a GPU purchase decision.</p>
+<ul>
+<li><strong>Rotary positions</strong> rotate pairs of query and key features according to their position. The absolute position table is frozen at zero. A shared shift leaves the relative angle unchanged.</li>
+<li><strong>RMSNorm</strong> rescales by root mean square without subtracting the mean. Its two scores straddle the baseline mean. The tiny difference in averages does not justify a confident ranking.</li>
+<li><strong>SwiGLU</strong> multiplies a feature branch by a learned, smoothly gated branch. We use a hidden width of 1,024 to keep its three weight matrices close in size to the original pair at width 1,536.</li>
+<li><strong>Combined</strong> applies all three changes. The design does not test every pairwise combination or retune the recipes separately, so it cannot isolate all interactions.</li>
+</ul>
+<h2>Is it worth continuing?</h2>
+<p>Slides 45–47 follow each original model through 49,152 additional updates. The starting FP16 snapshots were converted to FP32. We restarted AdamW with zero moments, warmed up over 200 steps to 0.0003, then decayed toward 0.00003. The first measurements came before any new updates. An early bump can reflect optimizer restart and the changing rate.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Initial test</th>
+<th>Later test</th>
+<th>Loss decrease</th>
+<th>Extra minutes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Small</td>
+<td>1.8031</td>
+<td>1.7258</td>
+<td>0.0774</td>
+<td>8.2</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>1.5218</td>
+<td>1.4224</td>
+<td>0.0994</td>
+<td>15.6</td>
+</tr>
+<tr>
+<td>Large</td>
+<td>1.3826</td>
+<td>1.2749</td>
+<td>0.1077</td>
+<td>52.9</td>
+</tr>
+</tbody>
+</table>
+<p>The two test columns use the same 442,368 held-out positions. The decrease uses unrounded scores. Extra minutes count only the continuation. Small took about 10.7 minutes in total, compared with 5.2 minutes for the original Medium. The original Medium finished sooner and scored better. Small still needs less memory for live writing.</p>
+<p>Each model has now encountered 1,073,741,824 token positions including repeats. All resumed models use the same recipe. We finished the original stream, then permuted complete 16,384-token blocks using a fixed random sequence. The last partial block is omitted. We reused the original test for a final descriptive comparison after seeing the first study. There was no new blind test or uninterrupted control run.</p>
+<h3>Validation loss through time</h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>268M</th>
+<th>537M</th>
+<th>805M</th>
+<th>1,074M</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Small</td>
+<td>1.7808</td>
+<td>1.7779</td>
+<td>1.7437</td>
+<td>1.7032</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>1.5060</td>
+<td>1.5055</td>
+<td>1.4417</td>
+<td>1.4083</td>
+</tr>
+<tr>
+<td>Large</td>
+<td>1.3692</td>
+<td>1.3641</td>
+<td>1.3009</td>
+<td>1.2626</td>
+</tr>
+</tbody>
+</table>
+<p>At 537M, Medium looked almost unchanged. By 805M its loss had fallen by another 0.064. Show slide 45 and ask when the class would have stopped. All three validation curves briefly got worse early in the restart. These runs cannot tell us how much of that bump the restart caused.</p>
+<p>Validation loss uses a fixed set of 32,768 positions. The four columns are cumulative token counts, rounded to millions. Compare the first and last changes before deciding whether to pay for another pass.</p>
+<h3>Has the model become better at familiar text?</h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>268M</th>
+<th>537M</th>
+<th>805M</th>
+<th>1,074M</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Small</td>
+<td>-0.0334</td>
+<td>+0.0054</td>
+<td>-0.0288</td>
+<td>-0.0296</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>-0.0186</td>
+<td>+0.0558</td>
+<td>-0.0062</td>
+<td>-0.0004</td>
+</tr>
+<tr>
+<td>Large</td>
+<td>-0.0153</td>
+<td>+0.0973</td>
+<td>+0.0210</td>
+<td>+0.0339</td>
+</tr>
+</tbody>
+</table>
+<p>Each cell subtracts loss on the same first 32,768 training positions from validation loss. A positive value means the model assigned higher probabilities to the familiar answers on average. Differences between the two text windows can also move this gap, including below zero. The trend is more informative than the sign. A widening gap alone cannot establish verbatim memorization.</p>
+<h3>Who had the red ball?</h3>
+<p>Give the class this prompt. “Lily had a red ball. Tom had a blue ball. Lily had a …” Which is more likely, red or blue? Before showing the table, ask whether the lowest test loss guarantees the most correct answers.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Correct at 268M</th>
+<th>Correct at 1.07B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Small</td>
+<td>56</td>
+<td>62</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>60</td>
+<td>65</td>
+</tr>
+<tr>
+<td>Large</td>
+<td>47</td>
+<td>50</td>
+</tr>
+</tbody>
+</table>
+<p>We compared the two color scores on the same 96 prompts at each checkpoint. The prompts vary the names, color assignment, person asked about and number of filler sentences. Random guessing would average 48 correct. Medium answered 65 correctly after the extension. Large got 50, even though it predicted story text best on average. These closely related prompts test one narrow skill. They cannot rank general memory ability.</p>
+<p>For a second example, open slide 47 and select Large. Read the ice cube story aloud. The model predicts melting, then lets Ben pick up the melted cube. Ask which sentence first breaks the physical logic. One sample illustrates a failure without telling us how often it happens.</p>
+<h3>Reproduce the comparison</h3>
+<p>Use the full kit and the pinned GPU data command in README.md. Run each extension from a fresh copy without the existing extended output folders. Run the variant sweep with <code>python variants.py</code>. The longer runs use <code>python extend.py small</code>, <code>python extend.py medium</code> and <code>python extend.py large</code>. Use <code>python supplement.py</code> to generate the expanded deck, playground and CSVs. Use <code>python followup_report.py</code> for this report.</p>
+<p>The initial experiment remains in Report.html. Training loss and pre-clipping gradients for all 147,456 continuation steps are in measurements/extended_steps.csv. Each step number there starts at one after restart. The extra evaluations, memory probes and architecture measurements are in separate CSVs. Inspect the model files against measurements/extended.sha256 before use.</p>
+</body></html>
