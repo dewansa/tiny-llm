@@ -1,0 +1,10 @@
+# Measurement dictionary
+
+- **training.csv** reports interval-average training loss and current fixed-window validation loss in nats per token. Step zero precedes training. Speed counts training tokens since the previous check, excluding evaluation and snapshot writing. Elapsed seconds include earlier checks and snapshot writes. The gradient norm is measured before clipping on the final batch of an interval. Snapshot marks a remote save event. See the manifest below for distributed checkpoints.
+- **tests.csv** gives a single final held-out test loss per size. The model was selected without looking at this split.
+- **pilot_original.csv** contains all original 192-step GPU endpoints. Peak is the intended maximum rate. The lr column is the decayed last-step rate. **pilot_replay.csv** and **pilot_replay_validation.csv** use the same zero-based row index as the original pilot number. Repeats are recorded separately.
+- **benchmark.csv** reports five timings of five updates per recipe. Memory in bytes is the maximum allocated across all timed windows for a recipe.
+- **ablation_steps.csv** and **ablation.csv** give training and validation records. For peek, apparent allows future tokens and val masks them. For all other rows these scores coincide. A repeat run alternates batches 0 and 1.
+- **memory.csv** has one row per template and model. Target 0 is the earlier owner and 1 the later owner. Probability is normalized across the two candidate colors only. Rows follow the product order in evaluate.py. Gap counts repeated filler sentences.
+- **cpu/** holds the separate CPU runs and tokenizer. The CPU logs include twelve pilot results and three full trajectories, excluding a result-formatting traceback after pilot 0. Those smaller-model inference weights are outside the GPU classroom package. Never pool these values with GPU measurements.
+- **gpu.log** is the received training stream including file verification messages. **cpu.log** contains the CPU training lines. **snapshots.sha256** lists all 16 release weights, relative to the classroom kit root.

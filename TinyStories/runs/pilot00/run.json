@@ -1,0 +1,30 @@
+{
+  "config": {
+    "vocab": 4096,
+    "context": 256,
+    "layers": 6,
+    "width": 384,
+    "heads": 6
+  },
+  "parameters": 12318720,
+  "rows": 64,
+  "seed": 41,
+  "steps": 192,
+  "peak": 0.0003,
+  "torch": "2.8.0+cu128",
+  "hardware": "NVIDIA GeForce RTX 4090",
+  "precision": "BF16 mixed",
+  "peak_bytes": 3557154816,
+  "history": [
+    {
+      "step": 192,
+      "tokens": 3145728,
+      "train": 4.718435287475586,
+      "val": 4.053274154663086,
+      "lr": 3.0000000000000008e-05,
+      "grad": 0.8262037634849548,
+      "speed": 782878,
+      "seconds": 4.094180359039456
+    }
+  ]
+}

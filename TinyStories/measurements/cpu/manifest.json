@@ -1,0 +1,21 @@
+{
+  "mirror": "https://raw.githubusercontent.com/suhaib0edu/tinystories-dataset/be9b7e56dee21406f753f18fd06fe4da954cb794/data/",
+  "sha256": {
+    "00.parquet": "adb0e52a9c4e325a1bb6ca9ff7794c1e2233110b6a71cd975b945985a859e14e"
+  },
+  "vocabulary": 2048,
+  "splits": {
+    "validation": {
+      "stories": 2000,
+      "tokens": 493895
+    },
+    "test": {
+      "stories": 2000,
+      "tokens": 485606
+    },
+    "train": {
+      "stories": 94983,
+      "tokens": 23389377
+    }
+  }
+}

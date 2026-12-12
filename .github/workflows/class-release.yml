@@ -17,8 +17,10 @@ jobs:
           set -eu
           zip -qr -1 Classroom.zip TinyStories
           sha256sum --check ready.sha256
+          unzip -tq Classroom.zip
+          sha256sum Classroom.zip > Classroom.sha256
       - name: Attach class materials to the draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v1.0.0 Classroom.zip TinyStories/Lesson.html TinyStories/Playground.html TinyStories/Guide.html TinyStories/Report.html TinyStories/Tensor*.ipynb
+          gh release upload v1.0.0 Classroom.zip Classroom.sha256 TinyStories/Lesson.html TinyStories/Playground.html TinyStories/Guide.html TinyStories/Report.html TinyStories/Worksheet.html TinyStories/Tensor*.ipynb

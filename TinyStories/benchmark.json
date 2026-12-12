@@ -1,0 +1,125 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "results": [
+    {
+      "accum": 1,
+      "attention": "math",
+      "batch": 64,
+      "context": 256,
+      "median": 284144,
+      "peak_bytes": 4044637696,
+      "precision": "FP32",
+      "speeds": [
+        284362,
+        284097,
+        284106,
+        284170,
+        284144
+      ],
+      "tokens_per_update": 16384
+    },
+    {
+      "accum": 1,
+      "attention": "math",
+      "batch": 64,
+      "context": 256,
+      "median": 433164,
+      "peak_bytes": 3094235648,
+      "precision": "BF16",
+      "speeds": [
+        433230,
+        432679,
+        433225,
+        433026,
+        433164
+      ],
+      "tokens_per_update": 16384
+    },
+    {
+      "accum": 1,
+      "attention": "flash",
+      "batch": 64,
+      "context": 256,
+      "median": 864394,
+      "peak_bytes": 2267111936,
+      "precision": "BF16",
+      "speeds": [
+        865572,
+        864877,
+        864394,
+        864336,
+        864273
+      ],
+      "tokens_per_update": 16384
+    },
+    {
+      "accum": 4,
+      "attention": "flash",
+      "batch": 16,
+      "context": 256,
+      "median": 365721,
+      "peak_bytes": 772915712,
+      "precision": "BF16",
+      "speeds": [
+        384012,
+        364424,
+        366069,
+        365721,
+        362826
+      ],
+      "tokens_per_update": 16384
+    },
+    {
+      "accum": 16,
+      "attention": "flash",
+      "batch": 4,
+      "context": 256,
+      "median": 91877,
+      "peak_bytes": 378544640,
+      "precision": "BF16",
+      "speeds": [
+        63204,
+        75775,
+        93113,
+        92621,
+        91877
+      ],
+      "tokens_per_update": 16384
+    },
+    {
+      "accum": 1,
+      "attention": "flash",
+      "batch": 32,
+      "context": 512,
+      "median": 845497,
+      "peak_bytes": 2267113984,
+      "precision": "BF16",
+      "speeds": [
+        808211,
+        835995,
+        848605,
+        848331,
+        845497
+      ],
+      "tokens_per_update": 16384
+    },
+    {
+      "accum": 1,
+      "attention": "flash",
+      "batch": 128,
+      "context": 128,
+      "median": 867730,
+      "peak_bytes": 2267110912,
+      "precision": "BF16",
+      "speeds": [
+        867730,
+        866451,
+        866541,
+        868734,
+        868855
+      ],
+      "tokens_per_update": 16384
+    }
+  ],
+  "torch": "2.8.0+cu128"
+}
