@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>How a story teaches a language model</title>
+<style>
+:root{--paper:#fdfbf5;--ink:#192f33;--muted:#455e61;--rule:#b7c9c6;--teal:#00665d;--pale:#d5ede5;--rust:#a63d17;--warm:#f8e1ca;--sans:system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;--measure:min(37em,91vw);--wide:min(45em,93vw)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:clamp(18px,1.55vw,22px)/1.61 Georgia,"Times New Roman",serif;text-rendering:optimizeLegibility}
+body.large{font-size:clamp(20px,2.15vw,33px)}
+a{color:var(--teal);text-underline-offset:.15em}
+nav,button,input,select,figcaption,.sans,summary,table,label,output,footer{font-family:var(--sans)}
+nav{position:sticky;top:0;z-index:9;background:var(--paper);border-bottom:1px solid var(--rule);font-size:16px}
+nav>div{width:var(--wide);margin:auto;display:flex;align-items:center;gap:.9em;min-height:54px}
+nav a{text-decoration:none;font-weight:650}
+nav .current{flex:1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav button{margin:0;padding:.4em 0;border:0;background:transparent;color:var(--teal);font-weight:650}
+nav button:hover,nav a:hover{text-decoration:underline;background:transparent;color:var(--rust)}
+nav #chapters{display:block;background:var(--paper);position:absolute;inset:100% 0 auto;max-height:79vh;overflow:auto;padding:.9em max(4%,calc((100vw - 45em)/2));border-block:1px solid var(--rule);box-shadow:0 14px 20px #18323819;width:100%}
+#chapters a{display:block;padding:.3em .2em}
+#chapters a[aria-current]{color:var(--rust)}
+#chapters a b{display:inline-block;width:2.6em;font:normal .96em var(--mono)}
+nav meter{height:2px;width:100%;display:block;border:none;background:transparent}
+#progress{background:var(--teal);height:3px;position:absolute;bottom:-1px;left:0}
+[hidden]{display:none!important}
+section,header,footer{margin-inline:auto;width:var(--measure)}
+section,header,h3,figure,details,table,#map,#probabilities{scroll-margin-top:75px}
+header{padding-top:clamp(2.3em,6vw,5em)}
+h1,h2,h3{font-weight:500;text-wrap:balance;margin:0;line-height:1.07}
+h1{font-size:clamp(2.22em,5.4vw,3.7em);letter-spacing:-.046em;max-width:12em}
+h2{font-size:2.05em;letter-spacing:-.035em;margin:.33em 0 .6em}
+h3{font-size:1.36em;letter-spacing:-.02em;margin:1.75em 0 .5em}
+p{margin:.85em 0}
+p,li,summary,td,th{overflow-wrap:anywhere}
+strong{font-weight:700}
+b{font-weight:680}
+small,.note,figcaption{font:normal .84em/1.48 var(--sans);color:var(--muted)}
+.lead{font-size:1.19em;line-height:1.45}
+section{margin-top:3.1em;padding-top:1.5em;border-top:1px solid var(--rule)}
+section:first-of-type{padding-top:0;border:0;margin-top:1.25em}
+.chapter{color:var(--teal);font:600 .84em/1.3 var(--mono);letter-spacing:.07em}
+figure{margin:1.7em 0;padding:.72em 0 1.05em;border-block:1px solid var(--rule)}
+figure.wide{width:var(--wide);margin-left:calc((100% - var(--wide))/2)}
+figcaption{margin-top:.8em}
+button,select,input{font:600 .89em/1.38 var(--sans);color:var(--teal);border:1px solid var(--teal);padding:.44em .76em;background:transparent;cursor:pointer;border-radius:.23em;max-width:100%;min-height:2.3em}
+button:hover{background:var(--pale)}
+button[aria-pressed=true],button.primary{background:var(--teal);color:white}
+button.primary:hover{background:#044841}
+button:disabled{opacity:.56;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #156db7;outline-offset:4px}
+input[type=text]{cursor:text;border:0;border-bottom:2px solid var(--rust);color:var(--ink);font:inherit;padding:0 .12em;width:5.7em;min-height:1.4em;border-radius:0}
+input[type=range]{width:100%;padding:0;accent-color:var(--teal);display:block}
+select{background:var(--paper)}
+label{font-size:.92em}
+label>select{font-size:1em}
+.line{display:flex;align-items:center;gap:.6em;flex-wrap:wrap;margin:.5em 0}
+.question{font:600 .99em/1.4 var(--sans);margin:.5em 0}
+.answers{display:flex;align-items:center;flex-wrap:wrap;gap:.45em}
+.reply{font:normal .92em/1.53 var(--sans);margin:.85em 0 .35em;padding-left:.85em;border-left:.2em solid var(--teal)}
+.reply:empty{display:none}
+.reply.try{border-color:var(--rust)}
+.word{color:var(--teal);font-weight:bold}
+.target{color:var(--rust);font-weight:bold}
+.story{font:normal 1.32em/1.42 Georgia,serif;letter-spacing:-.008em;margin:.55em 0}
+.open{font-size:1.7em}
+code,pre,.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.018em}
+code{font-size:.88em}
+pre{font-size:.82em;line-height:1.58;margin:1.25em 0;padding:.9em 1em;overflow:auto;border-left:.18em solid var(--teal);background:#e8f2ee;tab-size:2}
+pre code{font-size:inherit}
+pre .comment{color:#365d59}
+table{font-size:.89em;line-height:1.32;border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;margin:.8em 0}
+caption{text-align:left;font-size:.95em;color:var(--muted);padding:.35em 0 .55em}
+th,td{text-align:right;padding:.46em .36em;border-bottom:1px solid #c9d4cf}
+th{font-weight:630}
+th:first-child,td:first-child{text-align:left}
+tbody tr:last-child>*{border-bottom:0}
+.data{background:linear-gradient(90deg,var(--pale) var(--v),transparent var(--v))}
+.arr{background:var(--pale);color:var(--teal);font-weight:650}
+.key{color:var(--rust);background:var(--warm);font-weight:650}
+details{font-size:.96em;margin:1.3em 0}
+summary{cursor:pointer;color:var(--teal);font-size:.92em;line-height:1.43;font-weight:630}
+details[open]{padding-bottom:.6em;border-bottom:1px solid var(--rule)}
+.flexwords{display:flex;flex-wrap:wrap;gap:.28em .46em;margin:.65em 0}
+.flexwords>span{font:1.04em var(--mono);padding:.27em .38em .21em;text-align:center;background:var(--pale)}
+.flexwords>span:nth-child(even){background:var(--warm)}
+.flexwords small{display:block;font:.83em/1.45 var(--mono);margin-top:.22em}
+.slideRow{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font:1.21em/1.4 var(--mono)}
+.slideRow>span{padding:.28em 0;transition:transform .72s ease,opacity .58s,color .4s,background .4s}
+#shift.moved .dup>span{transform:translateX(-100%);color:var(--rust)}
+#shift.moved .dup>span:first-child,#shift.moved .orig>span:last-child{opacity:0}
+#shift.moved .orig>span{color:var(--teal)}
+#shift:not(.moved) .dup>span{opacity:.58}
+#shift.moved .orig .focusword{background:var(--pale)}
+#shift.moved .dup .focusword{background:var(--warm)}
+#shift .slideRow{margin:.25em 0}
+#mergeWords span{display:inline-block;letter-spacing:.32em;text-align:center;white-space:nowrap;transition:letter-spacing .75s ease}
+#mergeWords span.join{letter-spacing:0;color:var(--teal);background:var(--pale);margin-right:.32em}
+#mergeWords{font-family:var(--mono);word-spacing:.8em}
+#taps{table-layout:fixed}
+#taps td{padding:.12em}
+#taps button{width:100%;font-weight:500;font-size:1em;border:1px solid #aac5bf;padding:.38em .05em}
+#taps button .n{font-family:var(--mono);display:block;font-size:.95em}
+#taps th{text-align:center}
+#taps th:first-child{width:14%}
+#mask{table-layout:fixed}
+#mask td,#mask th{text-align:center;transition:background .22s;font-size:1em}
+#mask td{background:#f4eee5;color:#775a47}
+#mask td.ok{background:var(--pale);color:var(--teal)}
+#mask tr.chosen>td{font-weight:750;border-block:2px solid var(--ink)}
+#mask th:first-child{width:25%;text-align:left}
+#mask button{padding:.2em .43em;font-size:.92em}
+#traceSteps{font:.91em/1.48 var(--sans);padding-left:1.8em}
+#traceSteps li{padding:.39em .48em;margin:.15em 0}
+#traceSteps li.live{background:var(--pale)}
+#traceSteps li.live strong{color:var(--teal)}
+#traceSteps li:last-child.live{background:var(--warm)}
+#traceSteps li:last-child.live strong{color:var(--rust)}
+#traceSteps .visit{animation:trace .5s both}
+@keyframes trace{0%{background:var(--warm)}100%{background:var(--pale)}}
+.drop{animation:place .4s ease}
+@keyframes place{from{opacity:.15;transform:translateY(-.24em)}to{opacity:1;transform:none}}
+.moving{animation:mix .57s both}
+@keyframes mix{from{opacity:0;transform:translateX(-.5em)}to{opacity:1;transform:none}}
+footer{font-size:.85em;line-height:1.58;color:var(--muted);padding-block:3em 5em}
+.copy{font-size:.93em}
+ul li{margin:.52em 0}
+#record{margin-top:1em}
+.noBreak{white-space:nowrap}
+body.large nav{font-size:19px}
+@media(max-width:700px){
+:root{--wide:93vw;--measure:90vw}
+nav,body.large nav{font-size:15px}
+nav>div{min-height:49px;gap:.65em}
+nav .current{font-size:.9em}
+nav button{font-size:.92em}
+table{font-size:clamp(14px,3.72vw,18px)}
+td,th{padding:.5em .2em}
+h2{font-size:1.73em}
+h1{font-size:2.25em}
+pre{padding:.8em .48em;font-size:clamp(12px,3.24vw,17px)}
+.slideRow{font-size:1em}
+.story{font-size:1.17em}
+.open{font-size:1.42em}
+#mergeWords{font-size:clamp(14px,3.7vw,18px);word-spacing:.5em}
+#mask button{font-size:.98em;min-height:2.8em;padding:.2em .45em}
+#mask td,#mask th{padding:.3em .1em}
+#taps button{min-height:3em}
+button,select{min-height:2.66em}
+figure{margin:1.4em 0}
+section{margin-top:2.5em}
+.flexwords{font-size:.91em}
+.tight{font-size:clamp(13px,3.42vw,17px)}
+body.large table{font-size:clamp(14px,3.9vw,19px)}
+}
+@media(prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}}
+@media print{body{font-size:12pt}nav{display:none}table,figure,pre,h2,h3{break-inside:avoid}h2,h3{break-after:avoid}section,header,body{width:100%;margin:0}figure.wide{width:100%;margin-inline:0}}
+
+#map{width:min(93vw,63em);margin:1.4em 0 1.4em 50%;transform:translateX(-50%);font:clamp(17px,1.36vw,22px)/1.34 var(--sans);scroll-margin-top:70px}
+body.large #map{font-size:clamp(19px,1.6vw,27px)}
+#map h2{font-family:Georgia,serif;font-size:1.85em;margin:0 0 .32em;letter-spacing:-.025em}
+.architecture a{font-weight:680;text-underline-offset:.15em}
+.architecture .here{background:var(--pale);box-shadow:inset 0 -3px 0 var(--teal)}
+.mapinput{display:grid;grid-template-columns:38% 1fr;gap:1.7em;align-items:center;border-block:1px solid var(--rule);padding:.28em .4em}
+.mapinput table{font-size:1em;margin:0}
+.mapinput th,.mapinput td{padding:.14em;font-family:var(--mono);text-align:center;border:0}
+.mapinput th:first-child{font-family:var(--sans);text-align:left}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:1.85em;margin:.55em 0 .45em}
+.flow>div{position:relative;padding:.23em .27em}
+.flow>div:not(:last-child)::after{content:'→';position:absolute;right:-1.1em;top:-.07em;color:var(--rust);font-size:1.4em}
+.flow p,.branches p{margin:.21em 0 0}
+.repeating{padding:.42em .3em;border-block:1px solid var(--rule)}
+.branches{display:grid;grid-template-columns:1fr 1fr;gap:1.6em;margin-top:.48em}
+.branches>div{position:relative;padding:.15em .2em .22em 1.8em}
+.branches>div:before{position:absolute;content:'→';display:inline-block;transform:rotate(135deg);left:.1em;top:-.07em;font-size:1.3em;color:var(--rust)}
+.branches>div+div:before{transform:rotate(45deg)}
+.branches b{display:block;color:var(--teal);font-weight:630;margin-top:.2em}
+.branches b:before{content:'↻ ';font-weight:700}
+.mapfoot{border-top:1px solid var(--rule);margin:.45em 0 0;padding-top:.55em;color:var(--muted);font-size:.93em}
+#ids,#grade,#blendStart{scroll-margin-top:75px}
+@media(min-width:901px) and (max-height:805px){
+ #map,body.large #map{line-height:1.24}
+ #map{font-size:clamp(16.5px,min(1.4vw,2.3vh),19px)}
+ body.large #map{font-size:clamp(17.5px,min(1.53vw,2.65vh),22px)}
+}
+@media(max-width:900px){
+ #map,body.large #map{width:min(91vw,44em);font-size:clamp(15px,2vw,17px)}
+ .mapinput{display:block;padding:.32em .25em}
+ .mapinput table{margin:0 0 .35em}
+ .flow{display:block;margin:.45em 0}
+ .flow>div{display:grid;grid-template-columns:34% 1fr;gap:1.6em;align-items:center}
+ .flow p{margin:0}
+ .flow>div:not(:last-child)::after{content:'↓';right:auto;left:34%;font-size:1em;top:.26em}
+ .branches{gap:.48em}
+ .branches>div{padding:.35em .16em .4em}
+ .branches>div:before{position:static;display:inline-block;font-size:1.05em;margin-right:.2em}
+}
+#targetGrid{table-layout:fixed}
+#targetGrid th,#targetGrid td{text-align:center}
+#targetGrid th:first-child{width:14%}
+@media(max-width:355px){
+#mainTable td,#amount td{white-space:nowrap}
+#mainTable th{font-size:12px}
+}
+@media(max-width:650px){
+nav>div{gap:.6em}
+nav .current{font-size:.82em}
+}
+</style>
+</head>
+<body id="top">
+<nav aria-label="Lesson navigation"><div>
+<button id="menu" aria-controls="chapters" aria-expanded="false">Contents</button>
+<a id="mapLink" href="#map" aria-label="Return to the network map">Map</a>
+<span class="current" id="current"></span>
+<button id="size" aria-pressed="false" aria-label="Use large type for projection">Large type</button>
+</div><div id="chapters" hidden></div><span id="progress"></span></nav>
+<header><h1>How a story teaches a language model</h1>
+<p class="lead">Write down the next word. Any word that makes sense will do.</p>
+<form id="guess">
+<p class="story open">Lily saw a <input type="text" id="guessWord" aria-label="Your next word" maxlength="50" autocomplete="off"></p>
+<button class="primary" type="submit">Read the original line</button>
+</form>
+<div id="original" hidden><p class="story open">Lily saw a <span class="target">red</span> ball</p><p id="guessFeedback" aria-live="polite"></p><button id="resetGuess">Try another word</button></div>
+<noscript><p>The line was “Lily saw a red ball”. Enable JavaScript for the exercises and saved values in this offline file.</p></noscript>
+</header>
+<main>
+<section id="story" data-short="The next word">
+<p>How many words would you accept? How many did the writer put in that one spot? A useful predictor should leave room for several sensible answers, even though this line contains just one.</p>
+<p>A <strong>language model</strong> estimates how likely each possible next piece of text is. Ours is a neural network. The adjustable numbers inside it are called <strong>parameters</strong>. Most start as small random numbers. With no experience of English, the network can already make a prediction, but it has little reason to prefer a sensible one.</p>
+<div id="map">
+<h2>Inside one prediction</h2>
+<div class="architecture" aria-label="Network overview">
+<div class="mapinput" data-part="input">
+<table aria-label="Real vocabulary addresses for our three input pieces"><tbody>
+<tr><th><a href="#pieces">Tokens</a></th><td>Lily</td><td>·saw</td><td>·a</td></tr>
+<tr><th><a href="#ids">Row IDs</a></th><td>342</td><td>412</td><td>259</td></tr>
+</tbody></table>
+<div>Before the network, a <strong>tokenizer</strong> splits text into pieces. Each vocabulary ID selects a list of numbers, a vector, from the network’s table. A dot marks a space.</div>
+</div>
+<div class="flow" aria-label="Inside the network in reading order">
+<div data-part="lookup"><a href="#lookup">Token + position</a><p>Add learned vectors for <em>what</em> and <em>where</em>.</p></div>
+<div data-part="attention"><a href="#attention">Attention</a><p>Let “a” read “Lily” while hiding the answer.</p></div>
+<div data-part="block"><a href="#block">Refinement</a><p>Combine clues at each position separately.</p></div>
+<div data-part="scores"><a href="#prediction">Scores</a><p>Rank possible next tokens using the list at “a”.</p></div>
+<div data-part="chances"><a href="#probabilities">Probabilities</a><p>Share 100% of the chance among the choices.</p></div>
+</div>
+<div class="repeating">Each <a href="#attention">Transformer block</a> repeats attention and refinement. Normalization keeps the scale steady. Residual shortcuts add changes to the old lists so the next block can build on them.</div>
+<div class="branches">
+<div data-part="train"><a href="#grade">Training with a known answer</a><p>Grade its chance with a penalty called loss. Send feedback backward. Edit the parameters.</p><b>Repeat with another example.</b></div>
+<div data-part="write"><a href="#write">Writing without an answer key</a><p>Draw a token using the probabilities and append it. Keep the parameters fixed.</p><b>Repeat with the longer text.</b></div>
+</div>
+<p class="mapfoot">Follow a link to explore. Our <a href="#batch">two-row example</a> compares Lily with Tom using eight words. There “a” becomes ID 3. Use <b>Map</b> to come back.</p>
+</div>
+</div>
+<p>Practicing the training branch on ordinary text is called <strong>pretraining</strong>. A large language model, or LLM, uses many more parameters and examples than we need to see how this works. We’ll trace one prediction in a tiny network. Then we’ll see how three bigger networks did on new stories.</p>
+<h2>One line contains four questions</h2>
+<p>For the moment, let each word count as a single piece.</p>
+<p>Cover the line just after “Lily”. What counts as the answer now? Move your hand one word to the right. You have another question. A single text file supplies both the questions and the answer key.</p>
+<figure id="shift">
+<p class="question">How would you line up each word with its successor?</p>
+<div class="slideRow orig"><span>Lily</span><span>saw</span><span class="focusword">a</span><span>red</span><span>ball</span></div>
+<div class="slideRow dup"><span>Lily</span><span>saw</span><span>a</span><span class="focusword">red</span><span>ball</span></div>
+<div class="line"><button id="move" class="primary">Shift the lower copy left</button><button id="undo">Reset</button></div>
+<figcaption id="shiftText" aria-live="polite">The two copies start out identical. Watch what falls under “a”.</figcaption>
+</figure>
+<p>At “a”, the model may read the whole beginning <span class="word">Lily saw a</span>. Its answer key says <span class="target">red</span>. At “red”, the model may read <span class="word">Lily saw a red</span> and the answer is <span class="target">ball</span>. The word to predict at a position is its <strong>target</strong>, also called a label. Here the last word supplies an answer but has no successor of its own.</p>
+<p>Notice an awkward detail. “Red” belongs in the input for the last question. It’s also the answer to the previous one. We’ll need a way for one position to see it while another can’t.</p>
+</section>
+<section id="pieces" data-short="Tokens">
+<h2>What counts as one piece?</h2>
+<p>Suppose a model knows the words “sea” and “shell” but has never seen “seashell”. If every word needed its own entry in the list of possible answers, the model would have no way to spell this one. A practical solution is to let it reuse smaller pieces.</p>
+<p id="ids">A piece is called a <strong>token</strong>. The list of available tokens is the <strong>vocabulary</strong>. A <strong>tokenizer</strong> looks at a string and breaks it into entries from that list. Each entry has an integer ID, its row number in the list.</p>
+<p>How do we choose pieces worth keeping? Try a miniature version of byte pair encoding, or BPE. Begin with separate letters in three words. Count how often each neighboring pair occurs <em>inside</em> a word.</p>
+<figure>
+<p class="story" id="mergeWords"><span>re</span>d <span>re</span>d <span>re</span>ad</p>
+<div id="pairs" class="quiz"></div>
+<button hidden id="pairReset">Split the letters again</button>
+</figure>
+<p>After a merge, we count again, treating the joined piece as a single unit. Our real tokenizer starts with bytes, the small numbers computers use to store text. It learned merge rules from 12,000 training stories. It can write rare words in pieces and give a common sequence just one ID. A byte can even be part of a single character.</p>
+<p>Let’s see the result. Count the words in “Lily found a shiny seashell.” How many predictions would it take to write <em>seashell</em> after “shiny”?</p>
+<figure>
+<div id="shellPieces" class="flexwords" aria-live="polite"></div>
+<div class="line"><button id="shellToggle">Show the tokenizer’s split</button></div>
+<figcaption id="shellNote">The original sentence has five words and a period.</figcaption>
+</figure>
+<details id="shellSolution"><summary>Why those pieces?</summary><p>The tokenizer’s actual split is <code>·se</code>, <code>as</code>, <code>he</code>, <code>ll</code>. Four predictions. A middle dot marks a leading space. The symbol <code>Ġ</code> in the notebook means the same thing. The split follows frequent patterns in the training text, so it needn’t respect the boundary between “sea” and “shell”.</p></details>
+<p>Here is our first line with the same real vocabulary of 4,096 entries. A dot at the start of a token marks a space.</p>
+<div id="realLine" class="flexwords"></div>
+<p>The tokenizer settles the spelling and the IDs <em>before</em> the neural network trains. ID 981 will keep meaning “·red” even as the network’s estimates of when to use it change. The tokenizer never has to decide what color Lily saw.</p>
+</section>
+<section id="batch" data-short="Rows and shapes">
+<h2>Where does the third question live?</h2>
+<p>Put “Lily saw a red ball” and “Tom saw a blue kite” on separate lines. To see every possible answer at once, we’ll switch to a <strong>toy vocabulary with just eight whole words</strong>. We’ve deliberately renumbered them. This is the little model in the CPU notebook.</p>
+<div id="toy" class="flexwords"></div>
+<p>Replace each word with its toy ID. The first line becomes the Python list <code>[0, 2, 3, 4, 6]</code>. The second becomes <code>[1, 2, 3, 5, 7]</code>. For the inputs we drop the last item in each list. For the targets we drop the first.</p>
+<p>These equal-length lists stack neatly. A group of examples that we process together is a <strong>batch</strong>. Our batch has two rows. Each row has four positions, numbered 0 through 3, just like Python lists.</p>
+<figure class="wide">
+<p class="question">Which word should the model predict at row 1, position 2?</p>
+<p class="note">Choose a cell to read the question up to that position. Each small number is the word’s toy ID.</p>
+<table id="taps"><caption>Input words and IDs</caption></table>
+<div id="cellRead" class="reply" aria-live="polite"></div>
+<div class="line"><button id="targets">Show the target table</button></div>
+<table id="targetGrid" hidden><caption>Target words and IDs</caption></table>
+</figure>
+<details><summary>Check the third question in Tom’s row</summary><p>Read the address <code>x[1, 2]</code> as “row one, then position two”. You land on <em>a</em>, ID 3. In the answer table, <code>y[1, 2]</code> is <em>blue</em>, ID 5. The question includes the whole prefix “Tom saw a”. The address points to its end.</p></details>
+<p>A regular array of numbers is called a <strong>tensor</strong>. A list needs one index to locate a number. This table needs two. Those independent directions are its two <strong>dimensions</strong>, or axes. Its <strong>shape</strong> records how many choices you have along each axis, in order. The shape of both <code>x</code> and <code>y</code> is <code>(2, 4)</code>. It tells you where eight numbers fit, without saying what those numbers are.</p>
+<pre><code>ids = torch.tensor([
+    [0, 2, 3, 4, 6],
+    [1, 2, 3, 5, 7]
+])
+x = ids[:, :-1]   <span class="comment"># omit last column</span>
+y = ids[:, 1:]    <span class="comment"># omit first column</span>
+B, T = x.shape    <span class="comment"># 2 rows, 4 positions</span></code></pre>
+<p>PyTorch is the Python library that runs our network. Its first colon here means “take every row”. The slice after the comma acts inside each row. If the slices are right, the first three targets of each row must equal the last three inputs. Check it in the tables.</p>
+<figure id="count" class="quiz"></figure>
+</section>
+<section id="lookup" data-short="Learned numbers">
+<h2>Two identical copies of “a”</h2>
+<p>In our <a href="#batch">two-row exercise</a>, “Lily saw a” and “Tom saw a” end in the same word. The eight-word vocabulary gives “a” ID 3. It sits at position 2 in both rows. Is it three times as important as ID 1? We could swap the names of those two rows in our vocabulary and swap their IDs everywhere. The text would stay exactly the same. The number is an address.</p>
+<p>The network has its own table with a row for each vocabulary entry. Behind ID 3 is a short list of eight adjustable numbers. Such a list is a <strong>vector</strong>. We call this particular vector the token’s <strong>embedding</strong>. Each number is a feature the network can use. We didn’t give the first one a job like “color”. Training can change all eight together.</p>
+<p>We also need to distinguish an “a” near the beginning from one farther along. A second table has one learned list for each position. Add the two lists entry by entry.</p>
+<figure>
+<div class="line"><label>Row <select id="lookRow"><option value="0">0, Lily</option><option value="1">1, Tom</option></select></label><label>Position <select id="lookPos"></select></label></div>
+<p id="lookRead" class="note" aria-live="polite"></p>
+<table id="lookTable" class="tight"></table>
+<figcaption>Actual CPU values before training, rounded for display. Read across a line to see one addition. Switch rows while keeping position 2.</figcaption>
+</figure>
+<p>For the first feature of “a” we get about 0.00527 plus 0.02709, or 0.03235 using the unrounded numbers. Both rows look up the same token and the same position. <strong>Every number at “a” is still identical.</strong> But the two targets are different. If we tried to predict from just these lists, we’d have to give Lily and Tom the same odds.</p>
+<h3>What changed about the shape?</h3>
+<p>We started with one ID at each address. Now each address holds eight numbers. To reach a single number, add one more index. In <code>z[0, 2, 0]</code>, the last zero selects that first feature of “a”. Our tensor has shape <code>(2, 4, 8)</code>, or 64 numbers.</p>
+<pre><code>token = net.token(x)  <span class="comment"># (2, 4, 8)</span>
+seat = net.position(torch.arange(T))
+<span class="comment"># seat holds 4 lists of 8 numbers</span>
+z = token + seat      <span class="comment"># (2, 4, 8)</span></code></pre>
+<p>PyTorch reuses the same four position lists for each row. The token and position tables contain parameters that persist between examples. The sums in <code>z</code> are temporary working numbers for <em>this</em> particular batch. We’ll keep that distinction when the model starts writing.</p>
+</section>
+<section id="attention" data-short="Attention">
+<h2>Which words can “a” read?</h2>
+<p>The two beginnings in our <a href="#batch">toy batch</a>, “Lily saw a” and “Tom saw a”, have <a href="#lookup">identical lists at “a”</a>. To tell those two copies apart, the model needs a way to bring information from “Lily” or “Tom” to “a”. The words available for a prediction are its <strong>context</strong>. In our training game the context has a hard boundary. At “a”, reading the next word would give the answer away.</p>
+<p>We’d like to compute all four predictions in a row at once. Can we put the whole row in memory and still enforce four different boundaries? Take the question at “saw”. Which inputs can it use to predict the next word?</p>
+<figure>
+<div class="quiz" id="boundary"></div>
+<details id="maskReveal"><summary>Check the boundary and try a different reader</summary>
+<table id="mask" aria-label="Reading permissions within the first story"></table>
+<p id="readRule" class="reply" aria-live="polite"></p>
+<p class="question">Select “a”. Would replacing the last input change the prediction at “a”?</p>
+<p class="note">We’ll hold every parameter fixed and change just one input.</p>
+<div class="line"><button id="permit">Allow future words</button><button id="swap">Replace red with blue</button></div>
+<div id="perturb" class="note" aria-live="polite"></div>
+<p class="note">Each row of this grid is a reader in Lily’s story. Each column is a possible source. “Yes” means the reader can use that source. The odds below the grid are a measurement from the untrained CPU model.</p></details>
+</figure>
+<p>The diagonal stays open. A position can read itself because it predicts the <em>next</em> token. Blocking the future is called a <strong>causal mask</strong>. It applies within a row. Lily never reads across into Tom’s row.</p>
+<details><summary>How to interpret the replacement test</summary><p>At “a”, changing a future word must leave all the scores unchanged. For example, the chance of “red” stays at 12.9372% either way. Allow the future and compare again. The chance changes from 12.9340% to 12.9288%. Even this tiny change is a warning. A model that trains with this opening can learn to copy the answer.</p></details>
+<h3>Which of the allowed words matter?</h3>
+<p>One possibility would be to average all the allowed lists. That would always give equal importance to every position. Instead, the model can learn to choose a different blend for each reader. This operation is <strong>attention</strong>.</p>
+<p>Hold the reader at “a”. Each row below is one possible source in Lily’s sentence. One attention calculation, called a <strong>head</strong>, produces a list of four numbers. Follow only the first number for now.</p>
+<p>Suppose “Lily” offers 0.03122 for that first number. What if we take just 33.43% of it? Multiplying 0.03122 by 0.3343 gives about 0.01044. We can do the same with each other source, add up what they send and get one blended number.</p>
+<p>What sets the shares? First, <strong>normalization</strong> centers each position’s list and adjusts its spread. That gives all the lists a comparable scale. The model then uses three different learned calculations on them.</p>
+<p>The reader “a” makes a short list for what to look for, its <strong>query</strong>. Each source, including “Lily”, makes a list to match against that query, its <strong>key</strong>. Pair up their numbers, multiply matching entries, add the products and scale the sum. A higher match means a bigger share.</p>
+<p>Discard forbidden matches and turn the rest into positive shares adding to 100%. We call these shares <strong>attention weights</strong>. They vary with the input. The third calculation produces a <strong>value</strong> at each source, the information it can send. Our 0.03122 is the first number in Lily’s value. The same share applies to all four numbers in her value.</p>
+<figure class="wide">
+<p class="question" id="blendStart">How much does each source send to “a”?</p>
+<div class="line"><label>CPU model <select id="attWhen"><option value="before">Before practice</option><option value="learned">Preview after 121 updates</option></select></label>
+<label>Head <select id="attHead"><option value="0">1</option><option value="1">2</option></select></label></div>
+<table id="blend" class="tight"></table>
+<div id="mixResult" class="reply" aria-live="polite"></div>
+<figcaption>Each row shows the first number of one source’s value and the share sent. The last column multiplies them. We use unrounded numbers throughout and round only for display.</figcaption>
+</figure>
+<p>At the start, head 1 gives each allowed word about a third of the share because the match scores are all close to zero. The value at “a” is negative, so its contribution subtracts from the mix. The sum is about 0.01582. The forbidden word “red” has exactly zero share.</p>
+<details><summary>Optional preview of how attention changes with practice</summary>
+<p>After 121 edits to the parameters on these two lines, head 2 gives almost its whole share to “Lily”. The share for “a” is tiny but positive. Only “red” is blocked. A large share for the name lets information about Lily reach “a”. It doesn’t tell us which color the model will predict. We’ll return to how those edits work in <a href="#learn">one update</a>.</p>
+<button id="blendReset">Restore the starting model and head 1</button></details>
+<details><summary>Optional arithmetic for one query and key</summary>
+<p>Here are the untrained first head’s four pairs of numbers for “a” reading “Lily”. Each product is one small vote for or against the match.</p>
+<table id="dot" class="tight"></table>
+<p>The products sum to about 0.00538. This head divides by 2, the square root of the number of features per head. The division keeps wider heads’ scores from growing too large. The result is about 0.00269. You can find it in the first row of the table above under “Before practice”, head 1.</p>
+<p>Two stories, two heads and four reading positions, each with four source positions, give a score tensor of shape <code>(2, 2, 4, 4)</code>. The two 4s have different jobs. One picks the reader, the other picks the source.</p>
+</details>
+</section>
+<section id="block" data-short="Transformer blocks">
+<h2>What happens to the old numbers?</h2>
+<p>In our <a href="#batch">two-row batch</a>, “a” needs information about the name. <a href="#attention">Attention</a> brings a mix of information from earlier words. If we replaced the original list with this mix, what would preserve the identity of “a” itself?</p>
+<p>A <strong>Transformer block</strong> keeps a direct path for the original list. It adds a change to that list. This addition is called a <strong>residual connection</strong>, or shortcut. If the change is zero, the list passes through exactly.</p>
+<p>Return to the starting model. The 0.01582 in <a href="#blendStart">head 1’s mix</a> is one of four numbers. The two heads together supply eight. A learned calculation combines all eight into an eight-number message. Its <em>first</em> number is about 0.000007. That’s the change we add to feature 0 of “a” in Lily’s row.</p>
+<figure>
+<div class="line"><label>Feature <select id="feature"></select></label></div>
+<table id="residual" class="tight"></table>
+<figcaption>Actual numbers before training. The two columns start identically. Where do they first differ?</figcaption>
+</figure>
+<p>Two things happen inside this block. First, it runs two attention heads in parallel. Each head has its own way to make queries, keys and values. The block joins their two four-number mixes and uses a learned transformation to turn the result into an eight-number message. Adding the message gives “a” a slightly different list in each story.</p>
+<p>Second, a small <strong>feed-forward network</strong> works on each position separately. It expands the eight numbers to 32, passes them through a curved function that can respond differently to different combinations, then returns eight numbers. These too are added as a change. The same network runs at every position. Only attention reads other positions.</p>
+<p>Before each calculation, <strong>normalization</strong> recenters the numbers within one list and adjusts their spread. This gives the calculation a more consistent scale even when the shortcut has accumulated many changes. The original list still travels along the shortcut.</p>
+<pre><code><span class="comment"># Inside one block in model.py</span>
+x = x + self.attention(self.norm1(x))
+x = x + self.mlp(self.norm2(x))</code></pre>
+<p>Here <code>x</code> stands for lists of features inside the block. The two plus signs are the shortcuts. <code>mlp</code> is the feed-forward network. Both lines leave the shape at <code>(2, 4, 8)</code>.</p>
+<p>Our toy model needs only one block. A deeper Transformer stacks more. In the next block, a word can read a list that <em>already carries context</em>. For instance, after “red ball”, a later “it” could read information about the color from the list at “ball”. Different blocks learn their own calculations. Repeating the block structure gives the model several chances to combine clues.</p>
+<figure id="hiddenQuiz" class="quiz"></figure>
+</section>
+<section id="prediction" data-short="Grading a prediction">
+<h2>How much chance went to “red”?</h2>
+<p>In the <a href="#batch">toy batch</a>, “Lily saw a” should predict “red”. The <a href="#block">Transformer block</a> leaves us eight numbers at “a”. We want a chance for each word in our eight-word vocabulary. These two eights happen to match. Our bigger model will use 384 features to choose among 4,096 tokens.</p>
+<p>First we normalize the final list. Compare it against the embedding for “Lily” by multiplying matching numbers and adding. Then compare it with “Tom”, and so on. This reuses the table that let us look up each word at the start. Each comparison yields a raw score called a <strong>logit</strong>. A score can even be negative.</p>
+<figure class="wide">
+<p class="question">Which word leads before the model has practiced?</p>
+<table class="tight" id="odds"></table>
+<button id="soft" class="primary">Turn scores into percentages</button>
+<div id="oddsRead" class="reply" aria-live="polite"></div>
+<figcaption>The target label identifies the answer from the original text. The whole batch yields a score tensor of shape (2, 4, 8). Here its last axis runs over vocabulary entries. The table shows just row 0 at position 2.</figcaption>
+</figure>
+<p id="probabilities">Our <a href="#prediction">eight scores</a> rank the possible next words after “Lily saw a”. How can we tell how much chance goes to each one?</p>
+<p>A <strong>probability</strong> is a share of the total chance. To get probabilities, we first replace each score with a positive number, giving larger scores more weight. Then divide each by the total. This rule is called <strong>softmax</strong>. We used it in attention to share out influence among source positions. Here we use it to share out probability among possible next tokens.</p>
+<p>For “red”, the positive number is about 1.042 and the total is about 8.051. Its share is 1.042 divided by 8.051, or <strong>12.94%</strong>. The highest share goes to “a”. That would give us “Lily saw a a”. Our starting network has no reason yet to find that strange.</p>
+<details><summary>Optional arithmetic for the two uses of softmax</summary>
+<p>The positive number is <code>exp(score)</code>. A score of zero gives 1. A higher score gives more than 1 and a lower score gives less. That’s why “red”, with a small positive score of 0.04074, gets just over 1. Dividing every number by their sum makes the resulting shares total 1.</p>
+<p>In attention we replace forbidden scores with negative infinity before applying this rule. Their positive-number step produces zero. They get none of the share and contribute nothing to the denominator.</p>
+</details>
+<h3 id="grade">How do we grade a prediction?</h3>
+<p>The story supplies the answer “red” after “Lily saw a”. We’ll grade the <a href="#probabilities">probability</a> our model gave that answer, then <a href="#learn">use the grade to make an update</a>.</p>
+<p>Suppose two attempts both give “a” the highest score. One leaves a 1% chance for “red”. The other leaves 30%. Counting just the winning guesses would miss the improvement. We want a penalty that notices the difference.</p>
+<figure>
+<label for="chance"><b>Chance assigned to the actual next token</b></label>
+<input id="chance" type="range" min="1" max="100" value="13" step="1">
+<output id="penalty" for="chance" aria-live="polite"></output>
+<div class="line"><button data-chance="1">1%</button><button data-chance="30">30%</button><button data-chance="100">100%</button></div>
+<figcaption>Try the two attempts, then certainty. A smaller chance for the answer means a larger penalty.</figcaption>
+</figure>
+<p>This penalty is called <strong>loss</strong>. Our rule takes the negative natural logarithm of the probability. You can read it as surprise. Certainty about the right token costs zero. Halving its chance adds the same penalty each time, about 0.693. The unit is a <strong>nat</strong>. A near-zero chance for the actual answer is very costly.</p>
+<p>For “red”, 12.94% gives a loss of about 2.045. We do the same for the other seven questions in the <a href="#batch">two-row example</a>, then average all eight penalties. The Lily color question contributes about 2.045 divided by 8, or 0.256, to the mean. The resulting <strong>cross-entropy loss</strong> is 2.0664 nats per token. That calculation from input through prediction and grading is the forward pass. None of the model’s parameters has changed yet.</p>
+<details><summary>Check the mean using the eight actual targets</summary><table id="losses"></table><p>Read the probability at the target ID in each of the eight score lists after softmax. Take a penalty for each answer before averaging. Averaging the probabilities first would hide some very confident mistakes.</p></details>
+<h3>Why leave room for another answer?</h3>
+<p>Try a separate thought experiment on paper. Suppose ten lines all begin “Lily saw a”. Seven continue with “red” and three with “blue”. Move some probability from “blue” to “red”. Which penalties go up?</p>
+<figure class="quiz" id="conflict"></figure>
+<details><summary>Worked example with ten lines</summary>
+<p>The seven “red” penalties fall and the three “blue” penalties rise. Assigning almost no chance to “blue” makes each of those three very costly. If these are the only two possible answers, a 70% and 30% split gives the smallest average penalty. The text can teach uncertainty through repeated beginnings with different endings.</p>
+<p>Our CPU run has just one observed color per name. It can memorize that pairing. These ten hypothetical lines show why larger collections behave differently.</p></details>
+</section>
+<section id="learn" data-short="One update">
+<h2>Which number should change?</h2>
+<p>The <a href="#grade">mean loss</a> on our eight questions is 2.0664. This number tells us how the whole batch went. It doesn’t tell us what to edit. Imagine nudging just one number in the embedding for “red” slightly upward. Would the loss rise or fall? And by how much?</p>
+<p>For each parameter, the local rate of change of loss with respect to that number is its <strong>gradient</strong>. A positive gradient says a tiny increase would push loss up, holding the other parameters still. To go downhill, try moving the parameter the other way.</p>
+<p>It would take a long time to rerun a large network separately for every parameter. <strong>Backpropagation</strong> works through the operations in reverse. Starting at loss, it calculates how sensitive the loss is to each score, then uses those sensitivities to work back to earlier numbers. When a parameter contributed in several places, those contributions add together.</p>
+<figure>
+<p class="question">At which step does the embedding actually change?</p>
+<ol id="traceSteps">
+<li><strong>Embedding</strong> for “red”, first feature</li>
+<li><strong>Block</strong> and final comparisons</li>
+<li><strong>Probability</strong> of “red” after “Lily saw a”</li>
+<li><strong>Mean loss</strong> on eight questions</li>
+</ol>
+<div class="line"><button class="primary" id="traceNext">Run the forward pass</button><button id="traceReset">Restart</button></div>
+<div class="reply" id="traceRead" aria-live="polite"></div>
+<figcaption>Follow one parameter from the CPU notebook. Each click advances one operation. The model uses the same embedding table for input and output, so feedback can reach it by both paths.</figcaption>
+</figure>
+<details id="gradientInfo"><summary>Check the gradient and the edit</summary>
+<p>The gradient here is about +0.00221. Computing it leaves the first feature at 0.03516. A separate algorithm called the <strong>optimizer</strong> uses the gradients to edit the parameters. Our optimizer, AdamW, accounts for the size and recent history of gradients. On this first step it moves that feature down to 0.01516.</p>
+<p>The <strong>learning rate</strong> sets the scale of those edits. With exactly the same first gradients, cutting this toy rate from 0.02 to 0.01 would roughly halve the change to that feature. A rate that is too small can waste time. A rate that is too large can carry us past useful settings and make practice unstable.</p>
+</details>
+<h3>Did both color predictions improve?</h3>
+<p>All eight questions contribute to one update of the shared parameters. Check the two color predictions before deciding whether every answer benefited.</p>
+<table class="tight" id="comparison"><caption>CPU measurements on the same batch</caption></table>
+<figure id="shared" class="quiz"></figure>
+<details><summary>How to read the change</summary>
+<p>The chance of “red” after “Lily saw a” rises. The chance of “blue” after “Tom saw a” falls. The targets come from different words in our two lines, but they push on the same parameters. Other improvements more than offset the setback for Tom. The average loss falls even though one question gets harder.</p>
+<p>We changed many parameters together. We can’t give the one tracked number all the credit. “a” still leads after “Lily saw a”, so even the winning guess can stay put while the underlying chances change.</p></details>
+<h3>One complete step in PyTorch</h3>
+<p>This is the same work in five calls. Read the left side as the name of a result. The optimizer already knows which parameters belong to the network.</p>
+<pre><code>optimizer.zero_grad(set_to_none=True)
+logits = net(x)
+loss = loss_for(logits, y)
+loss.backward()
+optimizer.step()</code></pre>
+<p>Clear old gradients so they don’t accumulate across updates by accident. Run the model on the input IDs. Grade its scores with the shifted targets. Ask PyTorch to compute gradients. Finally let the optimizer edit the model. The next pass starts with the edited parameters. The notebook spells out the loss in §8 and clears gradients in §9 just before backward. Either order works here if we clear them before accumulating new gradients.</p>
+<figure id="backQuiz" class="quiz"></figure>
+<h3>How far can two lines take us?</h3>
+<p>Before trying a million stories, check whether the program can learn even these two. What would you expect after another 120 updates on the same eight questions?</p>
+<figure>
+<label for="rehearse"><b>Number of completed CPU updates</b></label>
+<input id="rehearse" type="range" min="0" max="121" value="1" step="1">
+<output id="rehearsal" for="rehearse"></output>
+<div class="line"><button data-step="0">Start</button><button data-step="1">One update</button><button data-step="20">20</button><button data-step="42">42</button><button data-step="44">44</button><button data-step="121">121</button></div>
+<figcaption>Each position on the slider is an actual measurement. Choose 42, then 44. Does the chance of “red” always rise when mean loss falls?</figcaption>
+</figure>
+<details><summary>What changes between updates 42 and 44?</summary><p>“Red” drops from 92.22% to 91.58% while mean loss falls from 0.04268 to 0.03709. It’s another example of improving the average without improving every prediction.</p></details>
+<p>At the end, the model gives “red” more than 99.9% after “Lily saw a” and “blue” more than 99.7% after “Tom saw a”. The two copies of “a” now lead to different answers. We’ve shown that the program can remember two examples. We still have no evidence it can handle a new one.</p>
+</section>
+<section id="write" data-short="Writing new text">
+<h2>What if we hide the rest of the story?</h2>
+<p>Our <a href="#batch">toy network</a> has now <a href="#learn">practiced</a> on two lines. During training the book lay open. Even when the model guessed badly after “Lily saw a”, the last input was still the book’s word “red”. That let us grade all eight positions in one forward pass. The mask made each question fair.</p>
+<p>Now close the book. We have just the beginning of one line. Use the practiced toy network and take its most probable next word. Where will that word go?</p>
+<figure>
+<div class="line"><label>Start with <select id="who"><option value="0">Lily</option><option value="1">Tom</option></select></label></div>
+<div id="growing" class="story" aria-live="polite"></div>
+<div class="line"><button class="primary" id="nextWord">Append the top choice</button><button id="startAgain">Restart</button></div>
+<div class="reply" id="growRead"></div>
+<figcaption>These are the toy network’s actual scores after 121 updates. The demonstration stops after two choices, at the end of the example.</figcaption>
+</figure>
+<p>To write, use the prediction at the last available position, append the chosen token, then predict again with the longer context. This is <strong>generation</strong>. The context changes. The tokenizer and learned parameters stay fixed. There’s no answer key and no optimizer step. Longer stories use a moving window of recent tokens and stop at an end marker or a length limit.</p>
+<h3>What changes when we have more than two stories?</h3>
+<p>Our larger experiments used <strong>TinyStories</strong>, a collection of short, simple stories. After removing exact duplicate texts and holding some stories aside, 1,408,913 training stories remained. A special ID 0 marks the end of each story in this real vocabulary. The full training text contains over 321 million tokens.</p>
+<p>We trained three models from scratch on a graphics processing unit, or GPU. Start with the middle one, called Medium. It has six Transformer blocks and about 12.3 million adjustable numbers. Each saved copy of its parameters is called a <strong>checkpoint</strong>. Which checkpoint first sounds grammatical to you? When does the text start to stay on topic?</p>
+<figure>
+<p class="story word">Once upon a time, a little girl named Lily found a tiny box.</p>
+<p class="story" id="snapshot"></p>
+<label for="checkpoints">Saved update <b id="stepNo"></b></label>
+<input type="range" id="checkpoints" min="0" max="5" value="0" step="1">
+<figcaption>Excerpts from Medium, generated on a CPU from saved GPU checkpoints. The prompt, sampling settings and random seed stay the same. Move the slider one stop at a time. The gaps in training time are uneven.</figcaption>
+</figure>
+<p>Listen to the phrase “She loved to him” at update 100. Some local patterns already sound familiar, yet the sentence goes wrong. At update 16,384, “She thought it was pretty and wanted to keep it” relates directly to the box. One excerpt lets us notice a difference. It can’t tell us how often the model succeeds.</p>
+<h3>Why might the same beginning lead to different endings?</h3>
+<p>Always picking the top word is called <strong>greedy decoding</strong>. Another option is to draw one token at random using the model’s probabilities. A word with a 20% chance would come up roughly once in five repeated draws from the same distribution. This is <strong>sampling</strong>.</p>
+<p>We can change how strongly the draw favors the leader. A setting called <strong>temperature</strong> adjusts the gaps between the scores before softmax. Before trying it, predict whether a higher temperature makes the leader more or less likely.</p>
+<figure class="wide">
+<p class="question">What follows the sentence about Lily’s box?</p>
+<label for="heat">Temperature <b id="temperature"></b></label>
+<input type="range" id="heat" min="0" max="5" value="2" step="1">
+<table id="sampleOdds"></table>
+<p class="story" id="sampleText"></p>
+<figcaption>Saved draws for the final Medium checkpoint, with the same starting seed. These percentages are for the first draw only. We keep the top 50 candidates and rescale their chances to total 100%. Read beyond the first word.</figcaption>
+</figure>
+<p>At temperature 1, the original score gaps stay intact. Dividing by 0.4 magnifies them, so “She” gets nearly all the chance. Dividing by 2 shrinks them, giving alternatives more room. At zero the program simply picks the leader. The first word in these particular samples stays “She” even when its probability falls. A changed probability doesn’t force a different draw.</p>
+<p>Try a very different opening. “What is the capital of France?” Medium’s saved continuation includes “The captain replied” and goes on with a story. It learned to continue story text. Practice on helpful answers to requests would be a different training task. A fluent continuation gives us no guarantee of instruction following or factual accuracy.</p>
+</section>
+<section id="practice" data-short="Training on a GPU">
+<h2>How much work is one update?</h2>
+<p>The toy batch had eight predictions. For Medium, we read 64 rows of 256 tokens each. The first row might begin partway through a story. A row may also cross an end marker. We still shift the targets by exactly one token. The 64 rows now provide <strong>16,384 predictions per update</strong>.
+</p><p>The program takes 16,385 consecutive IDs. It shifts the answers first, then folds each list into 64 rows of 256. The extra ID supplies the last answer. A row’s final target can be the next row’s first input. Attention still stays inside each row.</p>
+<p><strong>Batch size</strong> here means the number of rows contributing to one update. <strong>Context length</strong> is the most positions a row can hold. To see why these choices differ, change one at a time. Can you double the work in tokens while keeping each reader’s reach unchanged?</p>
+<figure>
+<label for="plan">Change from the main run</label>
+<div class="line"><select id="plan"><option value="base">Original settings</option><option value="rows">Twice as many rows</option><option value="length">Twice the context length</option><option value="steps">Twice as many updates</option></select></div>
+<table id="amount" class="tight"></table>
+<div id="budget" class="reply" aria-live="polite"></div>
+<figcaption>These counts describe the work involved. Actual timing depends on the hardware. The longer context would need a larger position table. Twice as many token presentations would need additional text or repeated examples.</figcaption>
+</figure>
+<p>A longer row allows a word near the end to use more context. It also creates more pairs to compare in attention. A 256-by-256 grid becomes a 512-by-512 grid, four times as many possible entries per head. The causal mask blocks roughly half in both cases. Doubling the rows instead makes twice as many grids of the original size.</p>
+<p><strong>Model size</strong> means how many parameters we let the network adjust. Holding the batch fixed, adding one more Transformer block would leave the number of targets unchanged. Each target would now require another round of attention and feed-forward work, and the new block would need its own weights. Whether the extra work helps requires a measurement.</p>
+<h3>Why run so many rows together?</h3>
+<p>A GPU has many arithmetic units that can multiply and add numbers at the same time. It can work on many positions across independent rows while the mask enforces what each position can read. It also needs memory to hold the temporary lists used later during backpropagation.</p>
+<p>Suppose the full batch won’t fit. We can process a few rows at a time, save their gradients, then average the contributions before making a single optimizer update. Will this take the same time as processing all 64 together?</p>
+<figure>
+<table id="bench" class="tight"></table>
+<div class="quiz" id="benchQuiz"></div>
+<figcaption>Measured on one RTX 4090 with synthetic inputs, 256 positions per row and 16,384 per update. Same precision and attention implementation throughout. Speeds are medians over five timed windows. Memory is peak PyTorch allocation in decimal GB.</figcaption>
+</figure>
+<p>Sixteen small passes use less space for temporary lists. They also launch the GPU operations many more times, and each launch gives the hardware less parallel work to do. That helps explain why the one-pass run processed about 9.4 times as many tokens per second. This is a speed test. It tells us nothing by itself about story quality.</p>
+<details><summary>Optional comparison of arithmetic and memory traffic</summary>
+<p>With 64 rows and standard attention, using 32-bit floating-point numbers yielded 284,144 tokens per second. Using a 16-bit format called BF16 for much of the computation raised that to 433,164. Keeping BF16 and switching to FlashAttention reached 864,394. FlashAttention organizes the work in smaller pieces so it can reuse fast local memory without saving a full attention grid in slower GPU memory. A speedup here doesn’t establish identical training outcomes.</p>
+</details>
+</section>
+<section id="traps" data-short="Misleading scores">
+<h2>When should we distrust a low loss?</h2>
+<p>Our toy network recognized its two lines. A more useful model should give good odds to the next token in a story it has never practiced. So we divided the stories <em>before</em> making training windows.</p>
+<p>The <strong>training</strong> stories supply gradients. We set aside 2,000 different <strong>validation</strong> stories for checking progress and choosing settings. If we keep adjusting the recipe after looking at validation scores, those choices can become tailored to the validation set. That’s why we held back a further 2,000 <strong>test</strong> stories until the recipes were settled.</p>
+<p>Each main validation check used the same 32,768 token positions. Each final test used the same 442,368 test positions. No gradient updates came from either check. Removing exact duplicate stories helps, although similar plots or near copies can remain.</p>
+<h3>Two unusually good scores</h3>
+<p>We deliberately broke Medium’s training procedure in two different ways. Each trial below ran for 1,024 updates. The numbers average two starting seeds. The training column measures the final batch just before the update. The second column grades fresh text using the same reading rule the model used for practice.</p>
+<figure>
+<table class="tight">
+<caption>Loss in nats per token, lower is better</caption>
+<thead><tr><th>Trial</th><th>Training</th><th>Fresh text</th></tr></thead>
+<tbody><tr><th>Ordinary run</th><td>2.2290</td><td>2.2244</td></tr>
+<tr><th>A</th><td>0.0165</td><td class="key">0.0141</td></tr>
+<tr><th>B</th><td class="key">0.0029</td><td>9.9769</td></tr></tbody></table>
+<div id="trapQuiz" class="quiz"></div>
+<details><summary>What happened in A?</summary><p>We let attention read future tokens in both practice and validation. Even in a new story, the answer usually sits one position to the right. This is <strong>leakage</strong>. Put the mask back on exactly the same fresh text and the loss jumps from 0.0141 to <strong>7.1473</strong>.</p></details>
+<details><summary>What happened in B?</summary><p>The model saw only the same two batches, 32,768 positions, over and over. It memorized the practice material and became confidently wrong on fresh text. Guessing equally among all 4,096 tokens would cost about 8.32 nats. Here memorization did worse.</p></details>
+</figure>
+<p>Two checks protect us from different mistakes. Compare practice with separate stories to detect memorization. Then change a future token and make sure earlier predictions stay fixed to catch accidental peeking. A new story alone can’t fix a broken reading rule.</p>
+<details><summary>Optional experiment with a missing shortcut</summary>
+<p>What if we remove both additions in each block and keep the rest of this training recipe? Average causal validation loss rises from 2.2244 to 6.0219. Removing attention instead gives 3.6831. Some changes also reduce the number of active parameters. We didn’t retune each altered network. These comparisons tell us what happened with this recipe.</p>
+</details>
+</section>
+<section id="choose" data-short="Choosing a model">
+<h2>Which model would you keep?</h2>
+<p>Before paying for a full run, we need to choose settings such as the learning rate. We choose those from outside the network. The usual name for them is <strong>hyperparameters</strong>. A short trial can help us decide what’s worth a longer run.</p>
+<h3>A small experiment with the learning rate</h3>
+<p>Hold Medium at six heads and a budget of 192 updates, or 3,145,728 token predictions. Use the same data order. Each column below starts from a different set of random weights, identified by its seed. Within each column, change only the peak learning rate. Which rate would you carry forward?</p>
+<figure>
+<table class="tight">
+<caption>Validation loss after the short trials</caption>
+<thead><tr><th>Peak rate</th><th>Seed 41</th><th>Seed 42</th><th>Mean</th></tr></thead>
+<tbody><tr><th>0.0003</th><td>4.0533</td><td>4.0546</td><td>4.0539</td></tr>
+<tr><th>0.0006</th><td>3.7903</td><td>3.7881</td><td>3.7892</td></tr>
+<tr><th>0.001</th><td>3.6285</td><td>3.6316</td><td>3.6300</td></tr></tbody>
+</table>
+<div id="pilotQuiz" class="quiz"></div>
+<figcaption>The rate rises early in each trial, then falls. “Peak” means its highest value. The toy notebook used a different rate and a much smaller network.</figcaption>
+</figure>
+<figure id="pilotLimits" class="quiz"></figure>
+<p>We used 0.001 as the peak for the longer runs. The winning rate was on the edge of the choices we tried. A higher rate might do better or might fail. We would need another trial to tell. The pilot gives us a defensible next move, without guaranteeing the best long-run setting.</p>
+<h3>Three models, the same training text</h3>
+<p>Now give each model exactly 268,435,456 training positions in the same order on the same GPU. Keep the tokenizer, batch shape and rate schedule fixed. Small uses four blocks of 192 features, Medium uses six of 384, and Large uses ten of 640. These are three particular recipes, each run with one seed. Several parts of the architecture change together.</p>
+<figure class="wide">
+<table class="tight" id="mainTable"></table>
+<div class="quiz" id="race"></div>
+<figcaption>Validation loss is in nats per token. Average speed uses training tokens divided by elapsed time through the last validation, including earlier checks and snapshot writes. It differs from the short synthetic speed test.</figcaption>
+</figure>
+<p>One way to compare these experiments is to set a target. Suppose you will stop as soon as you see a validation loss of 2 or below. Would you choose the same model if you paid by the number of tokens as if you paid by the second?</p>
+<figure>
+<table id="threshold" class="tight"></table>
+<div class="quiz" id="raceTime"></div>
+<figcaption>First recorded check at or below 2. The actual crossing could have occurred between checks. This threshold is a teaching choice.</figcaption>
+</figure>
+<p>Large uses the fewest observed training tokens to get there. But each token costs more work. Medium reaches the target first by the clock. Small processes the most tokens per second over the full run. Deciding what you want to minimize changes the answer.</p>
+<details><summary>Open the held-out test results after making your choice</summary>
+<table id="sealed" class="tight"></table>
+<p>The ranking by final loss holds on the test text. The test is a last check on a decision we’ve already made. If we use these numbers to tune the next model, we’ll need another fresh test to assess that new choice.</p>
+<p>These scores measure average next-token surprise on this kind of story. For an application that needs to track who owns a toy or answer a factual question, test that ability directly.</p>
+</details>
+</section>
+<section id="finish" data-short="Your turn">
+<h2>A new line for you</h2>
+<p class="story">Tom saw a red kite</p>
+<p>Use the eight-word toy vocabulary again. Before opening the worked example, write the input row and target row on paper. Circle the input at position 2. Underline everything that position can read. Then cover the last two words. What changes if the model is now writing the rest?</p>
+<div id="exitVocab" class="flexwords"></div>
+<figure class="quiz" id="exitA"></figure>
+<figure class="quiz" id="exitB"></figure>
+<figure class="quiz" id="exitC"></figure>
+<details><summary>Worked answer for the new line</summary>
+<p>The five IDs are <code>[1, 2, 3, 4, 7]</code>. Drop the last ID to make the input <code>[1, 2, 3, 4]</code>. Drop the first ID to make the targets <code>[2, 3, 4, 7]</code>. One row gives four questions, so each table has shape <code>(1, 4)</code>.</p>
+<p>At position 2 the context is “Tom saw a”. The target is “red”, ID 4. The model must ignore position 3. If we replace “red” with “blue”, the target at position 2 becomes 5. The current scores stay identical because the model still reads only “Tom saw a”. The loss can change because the answer key changed. Here the toy network’s remembered preference for “blue” is a liability. Giving “red” very little chance would cost a large loss.</p>
+<p>To train, compute the loss against the actual line, send feedback backward and make an optimizer step. To write, choose a token using the current scores and put it in the context. The learned numbers stay put. If the model chooses “blue”, the next question is about “Tom saw a blue”, even though our line ended differently.</p>
+</details>
+<p>Think back to your first guess for Lily. One line gave us exactly one observed answer. The ten imaginary lines gave the same beginning different endings. A model that assigns all its chance to a single ending pays for that choice every time a different one occurs. Grading each next token and updating shared numbers lets ordinary text teach the model how much room to leave for alternatives.</p>
+</section>
+</main>
+<footer>
+<details id="record"><summary>About the examples and measurements</summary>
+<p>The two-row demonstration uses the course’s <code>Tensor lab.ipynb</code>, a single-block PyTorch model with seed 11. Numbers on this page come from a CPU run, with extra intermediate values read during the same calculation. It used AdamW at 0.02 with no weight decay. The notebook’s last plotted point precedes its last update. The slider includes the result after that update. The short letter-merge exercise and the changes to the training budget are worked examples.</p>
+<p>The larger experiment used the first three training shards of Ronen Eldan and Yuanzhi Li’s TinyStories, revision <code>f54c09fd23315a6f9c86f9dc80f725de7d8f9c64</code>. We stripped document markers, trimmed edges, removed exact duplicates and shuffled using seed 123. The main runs used seed 73, an NVIDIA GeForce RTX 4090, 16,384 optimizer updates and mixed BF16 precision. After a 200-step warmup the rate fell from 0.001 to 0.0001.</p>
+<p>Training measurements and excerpts are from <code>results.json</code> and the course report. Comparisons use <code>variants.json</code>, <code>benchmark.json</code> and the original pilot results. Main tests were computed on the GPU. Saved writing samples used a CPU with half-precision snapshots loaded into 32-bit numbers. The checkpoint excerpts use temperature 0.8 and the top 50 candidates. Untrained samples can include broken pieces of text. Displayed values use rounding.</p>
+<p>All demonstrations run in this file. Sliders load saved measurements or calculate the stated examples locally. No installation or connection is needed.</p>
+</details>
+<a href="#top">Back to the opening sentence</a>
+</footer>
+<script>
+const lab = {"shell":[["Lily",342],["Ġfound",592],["Ġa",259],["Ġshiny",975],["Ġse",441],["as",602],["he",257],["ll",306],[".",14]],"story":[["Lily",342],["Ġsaw",412],["Ġa",259],["Ġred",981],["Ġball",653]],"vocab":["Lily","Tom","saw","a","red","blue","ball","kite"],"x":[[0,2,3,4],[1,2,3,5]],"y":[[2,3,4,6],[2,3,5,7]],"before":{"token":[[-0.013976315036416054,-0.03590024262666702,0.029805077239871025,0.01947375200688839,0.00717907166108489,0.01668649911880493,-0.01284988597035408,0.0153048699721694],[0.019664723426103592,-0.018056301400065422,0.013946712017059326,-0.014064467512071133,0.007165652234107256,0.013720818795263767,0.002068486763164401,0.004092496354132891],[0.02906220406293869,0.0280890092253685,0.014910845085978508,0.04419930651783943,-0.017156463116407394,0.00041310652159154415,-0.01342755276709795,0.032797932624816895],[0.0052683791145682335,0.02373712882399559,-0.004137749783694744,-0.009864754043519497,-0.018655622377991676,0.0010883111972361803,-0.0026410124264657497,-0.04716257378458977],[0.035161763429641724,0.017539896070957184,0.008496017195284367,-0.018236063420772552,-0.013144239783287048,-0.003959629684686661,-0.012946304865181446,0.018646495416760445],[-0.0076077827252447605,-0.004789507947862148,-0.01545698381960392,0.0016950774006545544,-0.02070479653775692,-0.013598796911537647,-0.028137197718024254,-0.015947462990880013],[-0.01367500051856041,0.00916027370840311,0.00016724472516216338,0.016891293227672577,-0.0007933599408715963,-0.012291858904063702,0.0047425017692148685,0.03252860903739929],[0.006173523608595133,-0.031375277787446976,0.03488282486796379,-0.013552194461226463,-0.013577782548964024,0.0052208080887794495,-0.01946098357439041,-0.016999199986457825]],"seat":[[-0.012568189762532711,0.025126256048679352,-0.03364851698279381,0.029610130935907364,-0.015523974783718586,0.010914348065853119,-0.030854567885398865,0.007614107336848974],[0.011671638116240501,-0.004442229866981506,0.015619060955941677,-0.02659577876329422,0.031446147710084915,0.010391377843916416,0.010782248340547085,-0.016567125916481018],[0.027085669338703156,-0.017267439514398575,-0.014131207950413227,-0.002695041475817561,-0.00021289230789989233,0.011656848713755608,0.0018565658247098327,-0.003466980066150427],[-0.015293259173631668,-0.009352659806609154,0.021440373733639717,0.011255579069256783,-0.023994004353880882,-0.02272542007267475,-0.028436511754989624,-0.014407619833946228]],"z":[[[-0.02654450386762619,-0.010773986577987671,-0.003843439742922783,0.049083881080150604,-0.008344903588294983,0.02760084718465805,-0.043704453855752945,0.022918976843357086],[0.04073384404182434,0.023646779358386993,0.03052990511059761,0.017603527754545212,0.01428968459367752,0.010804484598338604,-0.002645304426550865,0.016230806708335876],[0.032354049384593964,0.006469689309597015,-0.01826895773410797,-0.012559795752167702,-0.018868515267968178,0.012745159678161144,-0.0007844466017559171,-0.05062955245375633],[0.019868504256010056,0.00818723626434803,0.02993639186024666,-0.00698048435151577,-0.03713824599981308,-0.026685049757361412,-0.041382815688848495,0.004238875582814217]],[[0.007096533663570881,0.00706995464861393,-0.019701804965734482,0.015545663423836231,-0.008358322083950043,0.02463516592979431,-0.028786081820726395,0.011706603690981865],[0.04073384404182434,0.023646779358386993,0.03052990511059761,0.017603527754545212,0.01428968459367752,0.010804484598338604,-0.002645304426550865,0.016230806708335876],[0.032354049384593964,0.006469689309597015,-0.01826895773410797,-0.012559795752167702,-0.018868515267968178,0.012745159678161144,-0.0007844466017559171,-0.05062955245375633],[-0.02290104143321514,-0.014142167754471302,0.005983389914035797,0.012950656935572624,-0.0446988008916378,-0.03632421791553497,-0.05657371133565903,-0.03035508282482624]]],"q":[[[-0.017113860696554184,-0.05733712017536163,-0.022539202123880386,0.025766646489501],[0.03200247511267662,0.06688874214887619,0.018207786604762077,-0.03835288807749748],[-0.033833395689725876,0.056061770766973495,-0.000377518474124372,-0.03418469429016113],[0.05815577507019043,0.06259135156869888,0.07296523451805115,-0.023889243602752686]],[[0.020981650799512863,-0.007328852545469999,-0.026261938735842705,-0.020400991663336754],[0.017801258713006973,-0.11513107270002365,0.03375935181975365,0.01137032825499773],[0.027721397578716278,-0.002139887772500515,-0.0008872896432876587,0.013805145397782326],[0.0045359572395682335,-0.11182236671447754,0.017236871644854546,-0.007603019941598177]]],"k":[[[-0.03450409695506096,0.03365272656083107,0.06786426901817322,-0.06888699531555176],[0.03781335800886154,-0.004311631433665752,0.031248223036527634,-0.029599862173199654],[0.003576690098270774,-0.07919999212026596,-0.03601252660155296,0.05619243159890175],[0.04271726682782173,-0.030439592897892,0.05989711359143257,-0.03427334874868393]],[[0.03418608382344246,-0.06815827637910843,-0.03146664798259735,-0.042171694338321686],[0.03230033442378044,0.009666289202868938,-0.031087491661310196,-0.08062949776649475],[0.023394055664539337,0.04700751230120659,-0.10235285758972168,0.044669847935438156],[0.006724209059029818,0.021795079112052917,-0.0492851696908474,-0.05532962828874588]]],"v":[[[0.031220557168126106,-0.0066999830305576324,-0.003299542237073183,-0.04523785412311554],[0.08896154165267944,-0.00713999243453145,-0.05753853917121887,-0.02663625031709671],[-0.07302142679691315,-0.01045133825391531,-0.03223787993192673,0.02657054364681244],[0.08825097978115082,-0.030816365033388138,-0.04375845193862915,-0.027193691581487656]],[[-0.014623184688389301,0.004309122916311026,-0.010289713740348816,0.11355435103178024],[-0.03750292584300041,0.034966841340065,-0.11223667860031128,-0.017575258389115334],[0.037997350096702576,0.001036005443893373,0.06255073845386505,-0.07748649269342422],[-0.02806069701910019,0.009291003458201885,-0.14955928921699524,0.024272937327623367]]],"scores":[[[-0.002321822801604867,-0.0009334575734101236,0.0033697362523525953,-0.0006094405543990433],[0.002512222621589899,0.0013129613362252712,-0.0039969878271222115,0.0008680340251885355],[0.0026916414499282837,-0.0002605033223517239,-0.0032342146150767803,-0.0010013780556619167],[0.003348573809489608,0.0024581733159720898,-0.0043596429750323296,0.0028840857557952404]],[[0.001451761112548411,0.0015341055113822222,0.0009615049930289388,0.0012022277805954218],[0.003456945763900876,-0.0012520905584096909,-0.003971518483012915,-0.0023412713780999184],[0.00026963534764945507,-0.00010539634968154132,0.000627707748208195,-0.00029016894404776394],[0.0037774662487208843,-0.00042860888061113656,-0.0036271228455007076,-0.0014177631819620728]]],"weights":[[[1.0,0.0,0.0,0.0],[0.5002998113632202,0.4997001886367798,0.0,0.0],[0.3343202471733093,0.333334743976593,0.33234497904777527,0.0],[0.2505658268928528,0.25034281611442566,0.24864183366298676,0.2504494786262512]],[[1.0,0.0,0.0,0.0],[0.5011772513389587,0.49882271885871887,0.0,0.0],[0.3333352208137512,0.33321020007133484,0.33345457911491394,0.0],[0.251051664352417,0.24999794363975525,0.24919958412647247,0.2497507780790329]]],"mix":[[[0.031220557168126106,-0.0066999830305576324,-0.003299542237073183,-0.04523785412311554],[0.06007373705506325,-0.00691985571756959,-0.030402779579162598,-0.03594262897968292],[0.015823332592844963,-0.008093397133052349,-0.030996795743703842,-0.015172133222222328],[0.03403991833329201,-0.013782814145088196,-0.0342060811817646,-0.018207350745797157]],[[-0.014623184688389301,0.004309122916311026,-0.010289713740348816,0.11355435103178024],[-0.02603611722588539,0.019601888954639435,-0.0611431784927845,0.04814391955733299],[-0.004700390622019768,0.013433151878416538,-0.019970498979091644,0.006157182157039642],[-0.010586085729300976,0.012402057647705078,-0.052407119423151016,0.010866813361644745]]],"message":[[[-0.004068979527801275,-0.001905921963043511,9.914817928802222e-05,0.0018085234332829714,0.0003743031120393425,0.00030418060487136245,0.0016231279587373137,0.0005962455761618912],[-0.001140154548920691,-0.00199506594799459,-0.0004762465541716665,0.0014841833617538214,1.65242836374091e-05,-0.00032836987520568073,0.00017225749616045505,0.000908052024897188],[6.695934189338004e-06,-0.0007539412472397089,9.606870298739523e-05,0.0004923621891066432,-0.0004275019164197147,-0.0006793526117689908,-0.00028643495170399547,0.0005460155662149191],[3.380354200999136e-06,-0.001038961810991168,-0.0005375506007112563,0.0007573302136734128,-0.0004766561323776841,-0.0006269464502111077,-0.00039266078965738416,0.0006484545883722603]],[[-0.001174463890492916,-0.0006631253054365516,0.0017036327626556158,0.00011454424384282902,8.62127126310952e-05,0.002957260003313422,0.001853310619480908,0.0005796474288217723],[0.0003106807707808912,-0.001374013489112258,0.00032996200025081635,0.0006368101458065212,-0.00012622347276192158,0.0009973132982850075,0.00028721499256789684,0.0009008016204461455],[0.0009716552449390292,-0.0003397015680093318,0.0006307059084065259,-7.250281487358734e-05,-0.0005241133039817214,0.00020463102555368096,-0.0002096948301186785,0.0005402597016654909],[0.00047626200830563903,-0.0010164097184315324,0.00023621121363248676,0.0004941096995025873,-0.00031471732654608786,-0.00047781370813027024,-0.000254804763244465,0.0006414382951334119]]],"after":[[[-0.030613483861088753,-0.01267990842461586,-0.0037442916072905064,0.05089240521192551,-0.007970600388944149,0.02790502831339836,-0.0420813262462616,0.02351522259414196],[0.039593689143657684,0.02165171317756176,0.03005365841090679,0.019087711349129677,0.014306209050118923,0.01047611515969038,-0.0024730470031499863,0.017138859257102013],[0.0323607437312603,0.00571574829518795,-0.018172889947891235,-0.012067433446645737,-0.019296016544103622,0.012065807357430458,-0.0010708814952522516,-0.05008353665471077],[0.01987188495695591,0.007148274220526218,0.02939884178340435,-0.006223154254257679,-0.03761490061879158,-0.02731199562549591,-0.041775476187467575,0.00488733034580946]],[[0.005922069773077965,0.006406829226762056,-0.017998171970248222,0.015660207718610764,-0.008272109553217888,0.027592426165938377,-0.026932770386338234,0.012286251410841942],[0.04104452580213547,0.022272765636444092,0.030859867110848427,0.018240338191390038,0.01416346151381731,0.011801797896623611,-0.0023580894339829683,0.017131607979536057],[0.03332570567727089,0.00612998753786087,-0.017638251185417175,-0.012632298283278942,-0.019392628222703934,0.012949790805578232,-0.0009941414464265108,-0.05008929222822189],[-0.02242477983236313,-0.0151585778221488,0.006219601258635521,0.013444766402244568,-0.04501351714134216,-0.036802031099796295,-0.056828517466783524,-0.029713643714785576]]],"update":[[[0.0003478219441603869,-0.005142420530319214,0.0023551215417683125,-0.0004502811934798956,0.001290886546485126,-0.0025501088239252567,-0.0010780012235045433,0.00027354632038623095],[-0.003964915871620178,-0.0004535381740424782,0.001893469481728971,0.0016078504268079996,-0.0004105626721866429,-0.004459082614630461,-0.0016621580580249429,0.0002946968888863921],[-0.000782632501795888,0.00308606238104403,-0.0005489239702001214,-0.002898762933909893,-0.002615723991766572,0.002426927676424384,-0.0011677975999191403,0.002573840320110321],[-0.002214272739365697,-0.001028614235110581,0.0012369690230116248,0.001813327893614769,0.0005232591647654772,-0.003120374632999301,-0.0012030062498524785,-0.0005211543757468462]],[[-0.0023950617760419846,-0.0022208010777831078,0.0017015449702739716,-0.002586360089480877,-2.5595274564693682e-05,-0.0025512361899018288,-0.003932775929570198,0.0006637136684730649],[-0.003848788794130087,-0.00026516514481045306,0.0017842715606093407,0.001494157942943275,-0.0006336081423796713,-0.004256493877619505,-0.0017347948160022497,0.00032011643634177744],[-0.0007592928595840931,0.00311514874920249,-0.0005675782449543476,-0.0028911293484270573,-0.00266316463239491,0.0024290108121931553,-0.0011894195340573788,0.002553059021010995],[-0.000790807360317558,-0.00324072758667171,0.001809078035876155,0.000898808182682842,0.0019263355061411858,-0.003024011617526412,0.0008008789736777544,0.0013050390407443047]]],"hidden":[[[-0.03026566281914711,-0.017822328954935074,-0.001389170065522194,0.05044212564826012,-0.006679713726043701,0.025354919955134392,-0.043159328401088715,0.02378876879811287],[0.035628773272037506,0.021198175847530365,0.03194712847471237,0.020695561543107033,0.013895646668970585,0.006017032545059919,-0.004135204944759607,0.01743355579674244],[0.03157811239361763,0.008801810443401337,-0.018721813336014748,-0.01496619638055563,-0.02191174030303955,0.014492735266685486,-0.002238679211586714,-0.04750969633460045],[0.017657611519098282,0.006119660101830959,0.030635811388492584,-0.00440982636064291,-0.03709164261817932,-0.03043236956000328,-0.04297848418354988,0.004366176202893257]],[[0.0035270079970359802,0.004186028148978949,-0.01629662699997425,0.013073847629129887,-0.008297705091536045,0.025041189044713974,-0.030865546315908432,0.012949964962899685],[0.03719573840498924,0.022007601335644722,0.03264413774013519,0.019734496250748634,0.013529852963984013,0.0075453040190041065,-0.004092884249985218,0.017451724037528038],[0.032566413283348083,0.009245136752724648,-0.018205828964710236,-0.015523428097367287,-0.022055793553590775,0.0153788011521101,-0.0021835609804838896,-0.04753623157739639],[-0.023215586319565773,-0.018399305641651154,0.00802867952734232,0.01434357464313507,-0.0430871807038784,-0.03982604295015335,-0.05602763965725899,-0.028408605605363846]]],"logits":[[[0.11163825541734695,-0.023536572232842445,0.078205905854702,-0.06530120223760605,-0.04469350725412369,0.035714078694581985,0.04618920758366585,0.01017674244940281],[0.012589464895427227,0.016641907393932343,0.10330270230770111,0.017940813675522804,0.09011329710483551,0.0401153601706028,-0.010442919097840786,0.0706278532743454],[-0.08813846856355667,0.018595490604639053,-0.007357253227382898,0.12594054639339447,0.04074033722281456,0.01709507219493389,-0.08958856016397476,0.0165166687220335],[0.015205488540232182,0.0067672161385416985,0.12303829193115234,0.013937361538410187,0.09984858334064484,0.03713517636060715,0.013568293303251266,0.07128679752349854]],[[0.02978518046438694,-0.009076770395040512,0.08716311305761337,-0.015660570934414864,0.02668452262878418,0.044454894959926605,0.009698856621980667,-0.01228631753474474],[0.009460622444748878,0.019958974793553352,0.10095717757940292,0.02259768359363079,0.09463939070701599,0.03945552930235863,-0.015212172642350197,0.07358592748641968],[-0.08766668289899826,0.01958315633237362,-0.00752964336425066,0.1256931573152542,0.04207088425755501,0.01682211272418499,-0.08996326476335526,0.01782893016934395],[0.061281707137823105,-0.02753790095448494,0.12467487901449203,0.012693548575043678,0.014005254954099655,0.051529064774513245,0.02525811456143856,0.05779721215367317]]],"prob":[[[0.13697056472301483,0.11965244263410568,0.13246701657772064,0.11475811153650284,0.1171475499868393,0.12695616483688354,0.12829303741455078,0.1237550899386406],[0.12121381610631943,0.121706023812294,0.13272367417812347,0.1218642145395279,0.1309846192598343,0.12459667772054672,0.11845388263463974,0.12845702469348907],[0.11372821033000946,0.12653835117816925,0.1232965886592865,0.14087747037410736,0.129371777176857,0.12634862959384918,0.1135634109377861,0.12627556920051575],[0.12090817838907242,0.11989221721887589,0.13467496633529663,0.12075495719909668,0.13158783316612244,0.1235889419913292,0.12071039527654648,0.12788261473178864]],[[0.12614941596984863,0.1213410422205925,0.13359929621219635,0.12054478377103806,0.12575887143611908,0.12801362574100494,0.12364082038402557,0.12095221877098083],[0.12076117843389511,0.12203564494848251,0.13233166933059692,0.12235809117555618,0.13149826228618622,0.12443826347589493,0.11781811714172363,0.12875869870185852],[0.11373823881149292,0.12661480903625488,0.1232280507683754,0.14078859984874725,0.1294943392276764,0.12626570463180542,0.11347731947898865,0.1263928860425949],[0.12757888436317444,0.1167360320687294,0.13592836260795593,0.1215282455086708,0.12168775498867035,0.12634070217609406,0.12306482344865799,0.12713511288166046]]],"loss":2.0664100646972656,"move":[[[0.1171475499868393,0.1309846192598343,0.129371777176857,0.13158783316612244],[0.1171475499868393,0.1309846192598343,0.129371777176857,0.12155202031135559]],[[0.11771442741155624,0.131544828414917,0.1293395757675171,0.13158783316612244],[0.11764784157276154,0.13134969770908356,0.1292884647846222,0.12155202031135559]]]},"grad":[[0.022377826273441315,-0.04376525431871414,0.08524974435567856,0.006819278001785278,0.02265540510416031,0.08546283841133118,-0.12152941524982452,-0.05727044492959976],[0.03020428866147995,-0.04083355516195297,0.04758566990494728,-0.08342660218477249,0.059130169451236725,0.19342464208602905,-0.1195332482457161,-0.08655139803886414],[-0.0024555176496505737,-0.6350955963134766,0.24281460046768188,0.02808399498462677,0.10248018056154251,-0.3610377907752991,-0.01515352725982666,0.6403638124465942],[-0.3207334280014038,-0.1547865867614746,-0.16417598724365234,0.07275649905204773,0.017471913248300552,0.305919349193573,0.36174696683883667,-0.11819871515035629],[0.002209194004535675,-0.0893280953168869,0.15469156205654144,0.051129959523677826,4.21660952270031e-05,0.004937514662742615,-0.1848149597644806,0.06113266944885254],[-0.13064056634902954,0.09104695916175842,-0.03569883108139038,0.17504730820655823,-0.007380318827927113,-0.172322615981102,-0.1727546751499176,0.2527027428150177],[-0.03127414360642433,-0.03321405500173569,-0.13934172689914703,0.046739328652620316,0.07630004733800888,0.1253405660390854,0.0351940356194973,-0.07974402606487274],[0.09997706860303879,0.008418448269367218,-0.12014016509056091,-0.1454526036977768,0.031045757234096527,0.09783844649791718,0.03067975677549839,-0.0023667423520237207]],"after":{"token":[[-0.03397630527615547,-0.015900248661637306,0.00980507954955101,-0.0005262196063995361,-0.01282091997563839,-0.0033134985715150833,0.007150113582611084,0.03530486300587654],[-0.00033527053892612457,0.0019436925649642944,-0.0060532838106155396,0.005935530178248882,-0.012834342196583748,-0.006279178895056248,0.022068481892347336,0.02409249357879162],[0.04906212165951729,0.048089008778333664,-0.005089152604341507,0.024199314415454865,-0.03715646266937256,0.020413104444742203,0.00657243374735117,0.01279793307185173],[0.025268379598855972,0.043737128376960754,0.015862245112657547,-0.029864750802516937,-0.038655608892440796,-0.018911687657237053,-0.022641010582447052,-0.027162574231624603],[0.015161855146288872,0.03753989189863205,-0.011503978632390499,-0.03823605924844742,-0.03313949704170227,-0.02395959012210369,0.007053692825138569,-0.0013534985482692719],[0.012392213568091393,-0.02478950470685959,0.0045430101454257965,-0.018304919824004173,-0.0007048249244689941,0.0064011989161372185,-0.00813719816505909,-0.03594746068120003],[0.006324991583824158,0.0291602686047554,0.020167240872979164,-0.003108702600002289,-0.020793359726667404,-0.03229185566306114,-0.015257490798830986,0.05252860486507416],[-0.013826476410031319,-0.05137525126338005,0.054882824420928955,0.006447805091738701,-0.033577777445316315,-0.014779189601540565,-0.03946097567677498,0.003000713884830475]],"v":[[[-0.11945907771587372,0.08725602924823761,0.09526064246892929,0.09792356193065643],[-0.1604345738887787,0.024483531713485718,0.06675440818071365,0.08080456405878067],[-0.09105779230594635,0.04200524836778641,0.10859044641256332,0.07488524168729782],[0.08907704055309296,-0.03986355662345886,0.07048729062080383,-0.018913984298706055]],[[0.07242970168590546,-0.13394974172115326,-0.09479766339063644,-0.09388115257024765],[0.10746767371892929,-0.05085870251059532,0.1049918606877327,-0.14641353487968445],[0.0689811035990715,-0.12174654006958008,0.020466944202780724,-0.1625644564628601],[-0.0524471178650856,-0.1024361252784729,-0.0476832278072834,0.009736975654959679]]],"scores":[[[0.013403316959738731,-0.015058614313602448,-0.016723349690437317,-0.009141718968749046],[0.0012166760861873627,0.00043805106543004513,-0.001322378171607852,-0.0005474410718306899],[0.011419987305998802,-0.012417316436767578,-0.015481770038604736,-0.008196791633963585],[0.015922226011753082,-0.0193058792501688,-0.021791726350784302,-0.0118882916867733]],[[0.006728787906467915,-0.009331936948001385,-0.007512357551604509,-0.009187417104840279],[-0.00643868837505579,0.00849391333758831,-0.006802217103540897,-0.008387832902371883],[0.0014156642137095332,-0.0066954633221030235,-0.008221874944865704,-0.008169837296009064],[0.010493524372577667,-0.01743822544813156,-0.007194302044808865,-0.006526405923068523]]],"weights":[[[1.0,0.0,0.0,0.0],[0.5001946687698364,0.49980536103248596,0.0,0.0],[0.3389943838119507,0.3310092091560364,0.32999640703201294,0.0],[0.2563480734825134,0.24747464060783386,0.24686022102832794,0.24931712448596954]],[[1.0,0.0,0.0,0.0],[0.4962669312953949,0.5037330985069275,0.0,0.0],[0.3353082537651062,0.3325995206832886,0.3320922255516052,0.0],[0.25393301248550415,0.24693836271762848,0.2494809925556183,0.24964766204357147]]],"mix":[[[-0.11945907771587372,0.08725602924823761,0.09526064246892929,0.09792356193065643],[-0.1399388611316681,0.05588200315833092,0.08101307600736618,0.08936739712953568],[-0.12365002185106277,0.0515451580286026,0.09022361040115356,0.08465445041656494],[-0.07059671729803085,0.028857722878456116,0.08532024919986725,0.05887020751833916]],[[0.07242970168590546,-0.13394974172115326,-0.09479766339063644,-0.09388115257024765],[0.09007948637008667,-0.09209403395652771,0.005842931568622589,-0.12034345418214798],[0.0829380601644516,-0.10226111114025116,0.009930716827511787,-0.13416258990764618],[0.0490463562309742,-0.10251961648464203,-0.004943631123751402,-0.09812057763338089]]],"prob":[[[0.11824308335781097,0.12562060356140137,0.14115585386753082,0.12971231341362,0.13217291235923767,0.10958283394575119,0.1332862675189972,0.11022607982158661],[0.10917794704437256,0.12143765389919281,0.14143270254135132,0.14080941677093506,0.1411396712064743,0.12240757793188095,0.12090510874986649,0.10268989950418472],[0.10812167078256607,0.11926217377185822,0.139749675989151,0.14232812821865082,0.14041101932525635,0.11776972562074661,0.1269962638616562,0.10536130517721176],[0.11486804485321045,0.12258043140172958,0.12988461554050446,0.1383698731660843,0.1412079632282257,0.11429546773433685,0.13093537092208862,0.10785823315382004]],[[0.11552690714597702,0.1250852793455124,0.14266586303710938,0.131851464509964,0.13410793244838715,0.11160169541835785,0.13134479522705078,0.10781606286764145],[0.10914034396409988,0.12133054435253143,0.14140301942825317,0.14089469611644745,0.14113755524158478,0.12237205356359482,0.12097572535276413,0.10274610668420792],[0.10811140388250351,0.11918041855096817,0.13968810439109802,0.14237280189990997,0.14036919176578522,0.11772109568119049,0.12708929181098938,0.10546773672103882],[0.11468975245952606,0.12222319841384888,0.1241324171423912,0.136659175157547,0.13440541923046112,0.12950721383094788,0.11966688185930252,0.11871595680713654]]],"loss":2.0114903450012207},"steps":[2.0114903450012207,1.8947985172271729,1.7864654064178467,1.6827061176300049,1.574793815612793,1.4617620706558228,1.3505098819732666,1.2469664812088013,1.1482665538787842,1.0499783754348755,0.952916145324707,0.8643282055854797,0.7816399931907654,0.7033591866493225,0.6299051642417908,0.565464973449707,0.5079664587974548,0.45941030979156494,0.4088534712791443,0.37193813920021057,0.3386242985725403,0.3120467960834503,0.28652289509773254,0.2677208483219147,0.25106221437454224,0.23764733970165253,0.2267005741596222,0.2170853614807129,0.20854870975017548,0.20138777792453766,0.19509948790073395,0.18848371505737305,0.1810082644224167,0.1718650907278061,0.15932196378707886,0.14093756675720215,0.11475317180156708,0.08975071460008621,0.0892648696899414,0.06695487350225449,0.048192963004112244,0.04268426448106766,0.040334828197956085,0.03709014132618904,0.03083687834441662,0.024560878053307533,0.019865388050675392,0.016716357320547104,0.014859220944344997,0.013531227596104145,0.01217876560986042,0.010676057077944279,0.009322918020188808,0.008349633775651455,0.007684460841119289,0.007127901539206505,0.006565929390490055,0.0060314759612083435,0.005574753042310476,0.005195438861846924,0.004874540492892265,0.0045983376912772655,0.00435655377805233,0.004138958640396595,0.003936957102268934,0.0037466830108314753,0.0035678562708199024,0.003402269445359707,0.0032514396589249372,0.0031162146478891373,0.002997049130499363,0.0028941466007381678,0.0028066709637641907,0.002732671331614256,0.002669021487236023,0.0026120590046048164,0.0025583282113075256,0.002505529671907425,0.002452773740515113,0.0024004767183214426,0.0023496185895055532,0.002301223576068878,0.002255649073049426,0.0022132517769932747,0.002173913409933448,0.002137367147952318,0.0021033305674791336,0.002071417635306716,0.002041436033323407,0.0020127464085817337,0.001985245617106557,0.0019586062990128994,0.0019327690824866295,0.0019075560849159956,0.0018829666078090668,0.0018591645639389753,0.001836090232245624,0.0018138628220185637,0.001792437513358891,0.0017719483003020287,0.0017520678229629993,0.0017330197151750326,0.0017145508900284767,0.001696468098089099,0.001678965170867741,0.001661759102717042,0.0016449394170194864,0.0016284763114526868,0.0016122955130413175,0.001596366986632347,0.0015807803720235825,0.0015655504539608955,0.0015505285700783134,0.0015357737429440022,0.0015212716534733772,0.00150712626054883,0.0014932482736185193,0.0014795631868764758,0.001466190442442894,0.0014531001215800643],"red":[0.14041101932525635,0.1447736620903015,0.15222539007663727,0.1665213704109192,0.18406757712364197,0.19668793678283691,0.20533066987991333,0.21085402369499207,0.21445412933826447,0.22272686660289764,0.2389562577009201,0.25596851110458374,0.27309685945510864,0.2908327877521515,0.3054763674736023,0.3196239471435547,0.33700892329216003,0.355423241853714,0.37980741262435913,0.4018595218658447,0.4190064072608948,0.43756985664367676,0.45666205883026123,0.47303035855293274,0.48389872908592224,0.4895464777946472,0.4924565255641937,0.49524590373039246,0.4989871084690094,0.503105640411377,0.5065305233001709,0.50961834192276,0.5156173706054688,0.529945433139801,0.5584916472434998,0.605475664138794,0.6698248386383057,0.7435594797134399,0.8149940371513367,0.8722735047340393,0.9109110236167908,0.9221611022949219,0.9175007939338684,0.9157584309577942,0.9317957758903503,0.953391969203949,0.9682521224021912,0.9764019250869751,0.9806007742881775,0.9828537702560425,0.9844897985458374,0.9862557053565979,0.9884127974510193,0.9907201528549194,0.992662787437439,0.9939285516738892,0.9945791959762573,0.9948766827583313,0.9950951337814331,0.9954144954681396,0.9958614706993103,0.9963470101356506,0.9967733025550842,0.9970951080322266,0.9973152279853821,0.9974594712257385,0.9975572824478149,0.9976332187652588,0.9977045655250549,0.9977808594703674,0.9978657364845276,0.9979581832885742,0.9980555772781372,0.9981539845466614,0.998250424861908,0.9983421564102173,0.9984276294708252,0.9985055923461914,0.9985755681991577,0.9986379742622375,0.99869304895401,0.9987412095069885,0.9987830519676208,0.9988192915916443,0.99885094165802,0.9988784193992615,0.9989025592803955,0.9989240765571594,0.9989432692527771,0.9989608526229858,0.9989770650863647,0.9989925026893616,0.9990071654319763,0.9990209341049194,0.9990344047546387,0.9990469813346863,0.9990587830543518,0.99906986951828,0.9990803003311157,0.9990899562835693,0.9990987777709961,0.9991071820259094,0.9991150498390198,0.999122679233551,0.9991299510002136,0.9991372227668762,0.9991440773010254,0.9991509914398193,0.9991577863693237,0.9991645812988281,0.9991713762283325,0.999177873134613,0.9991844296455383,0.9991908669471741,0.9991973042488098,0.9992037415504456,0.999210000038147,0.9992163181304932,0.9992225170135498,0.9992285966873169],"learned":{"token":[[-0.5576224327087402,-0.40458163619041443,-0.2862860858440399,0.16828550398349762,0.4744354486465454,0.4001091718673706,0.39399969577789307,0.4070351719856262],[-0.22417601943016052,-0.2877230644226074,-0.44323086738586426,0.21382854878902435,0.24576644599437714,0.13619324564933777,0.29477065801620483,0.5549787282943726],[-0.11068852245807648,0.4978521168231964,-0.5897812247276306,0.6579858064651489,-0.6105851531028748,0.2730768918991089,-0.6960505843162537,-0.05661793053150177],[0.45986664295196533,0.636951208114624,0.21738514304161072,-0.6427006721496582,-0.7160218954086304,0.36611396074295044,0.01859753578901291,-0.4916080832481384],[0.8044330477714539,0.0873660072684288,-0.538546085357666,-0.6219890117645264,0.49882715940475464,-1.0015605688095093,0.15964855253696442,0.44868719577789307],[0.6151697039604187,-0.6655727028846741,0.1279858946800232,-0.5146963596343994,0.8452805876731873,0.17908510565757751,-0.23245248198509216,-0.5337344408035278],[-0.6294540762901306,0.0981539785861969,0.6627271771430969,-0.7012996077537537,-0.2275746911764145,-0.6142409443855286,0.3268859088420868,0.7223919630050659],[-0.5981276035308838,-0.5471677780151367,0.6240087151527405,0.6673407554626465,0.3668866753578186,-0.627517580986023,0.36317941546440125,-0.44004732370376587]],"v":[[[-0.21762755513191223,-0.4153842329978943,0.047405559569597244,-0.5625821352005005],[-0.39013755321502686,0.17381948232650757,0.004596978425979614,0.4189913868904114],[-0.36919552087783813,0.5564529895782471,-0.08978961408138275,0.769810140132904],[-0.5741859674453735,0.8024564385414124,0.7517989873886108,0.8808209300041199]],[[0.20391643047332764,0.12654882669448853,-0.2598327100276947,0.12585313618183136],[0.4116405248641968,-0.05724547803401947,0.3226317763328552,-0.5773881673812866],[0.43641114234924316,-0.14363360404968262,0.7579751014709473,-0.6869900226593018],[0.23547936975955963,-0.7079689502716064,-0.004542618989944458,-0.6153253316879272]]],"scores":[[[-0.40296441316604614,1.2860630750656128,1.0104117393493652,0.11974018812179565],[-0.2700684666633606,1.9178591966629028,1.28183114528656,0.16172373294830322],[0.6177018284797668,-1.3106168508529663,-1.1712191104888916,-0.11811557412147522],[0.2496078759431839,-1.0432488918304443,-0.768490195274353,-0.06808557361364365]],[[-2.5558085441589355,1.0869468450546265,2.1416609287261963,0.45398226380348206],[1.7168787717819214,1.7680659294128418,-0.6153287887573242,-2.70064115524292],[6.373416900634766,-2.13873291015625,-5.20134973526001,-1.6639539003372192],[-4.161336421966553,-0.7334202527999878,2.575256586074829,3.2132253646850586]]],"weights":[[[1.0,0.0,0.0,0.0],[0.10083983838558197,0.8991602063179016,0.0,0.0],[0.7618856430053711,0.11077240854501724,0.12734189629554749,0.0],[0.4230847656726837,0.11613063514232635,0.15285265445709229,0.307932049036026]],[[1.0,0.0,0.0,0.0],[0.48720598220825195,0.5127939581871033,0.0,0.0],[0.9997896552085876,0.00020096893422305584,9.39834899327252e-06,0.0],[0.0004049583221785724,0.012477723881602287,0.3412522077560425,0.6458650827407837]]],"mix":[[[-0.21762755513191223,-0.4153842329978943,0.047405559569597244,-0.5625821352005005],[-0.37274169921875,0.11440427601337433,0.008913788944482803,0.320009708404541],[-0.2560378313064575,-0.22636106610298157,0.025192854925990105,-0.28418150544166565],[-0.3706246018409729,0.1766003966331482,0.23836885392665863,0.19953832030296326]],[[0.20391643047332764,0.12654882669448853,-0.2598327100276947,0.12585313618183136],[0.31043606996536255,0.03230021148920059,0.038851574063301086,-0.23476475477218628],[0.2039603739976883,0.12650935351848602,-0.2597060799598694,0.12570416927337646],[0.30623307824134827,-0.5069307684898376,0.2596472501754761,-0.639007568359375]]],"prob":[[[7.751654629828408e-05,0.00029210784123279154,0.9987744688987732,0.0006633602315559983,5.1891689508920535e-05,1.3402314834820572e-05,1.252876882062992e-05,0.00011476093641249463],[1.0102900205311016e-06,2.100210394928581e-06,0.00037372627411969006,0.9990457892417908,0.00010051485878648236,0.00023056821373756975,0.00024183581990655512,4.453185738384491e-06],[5.974493888061261e-06,7.088033453328535e-05,4.4308129872661084e-05,8.999292185762897e-05,0.999234676361084,0.0002707351231947541,0.00026916011120192707,1.4214783732313663e-05],[0.00016861931362655014,0.00018967402866110206,4.6580040361732244e-05,0.0007559587829746306,0.0006913127144798636,1.5288025679183193e-05,0.9975046515464783,0.0006280170637182891]],[[7.76183806010522e-05,0.0003055694396607578,0.9988093376159668,0.0005863638361915946,6.043876783223823e-05,2.1949110305286013e-05,1.1935492693737615e-05,0.00012685367255471647],[1.2999093996768352e-06,2.1645812466886127e-06,0.0004160685930401087,0.998997151851654,4.9637979827821255e-05,0.00028637866489589214,0.0002419541560811922,5.206758032727521e-06],[0.00016771849186625332,7.660791743546724e-05,5.087045792606659e-05,0.0007016576128080487,0.0007672055508010089,0.9977113008499146,1.0101387488248292e-05,0.0005144684109836817],[0.00018727382121142,0.00011245117639191449,0.00024417939130216837,4.9655191105557606e-05,5.383125972002745e-05,0.00046988253598101437,0.00047173959319479764,0.9984109401702881]]],"loss":0.001440173014998436}};
+const runs = {"samples":[[0,"knockraow perfuntq respectful zooant explain wrap…"],[32,"Sara."],[100,"She loved to him. \"One day, it?\" she had a good, Max had to find the forest, there?\" Lily. He did not like to find a big bird…"],[4096,"She loved to play with it and make it move around. One day, Lily's mom made her a special toy for her and they played together.…"],[8192,"She thought it was pretty and wanted to pick it up. She picked it up and smelled it. It smelled so good! Lily decided to pick…"],[16384,"She thought it was pretty and wanted to keep it. She put it in her pocket and continued to wander. Lily walked and walked, but…"]],"temps":[[0,{"She":1.0,"!":0.0,"'":0.0},"She was very happy and wanted to open it. She tried and tried, but it was too hard. She asked her mom for help. Her mom…"],[0.4,{"She":0.9758023619651794,"It":0.015111662447452545,"The":0.008819296956062317},"She was so happy and excited to see what was inside. She opened the box and found a beautiful necklace. She put it on and…"],[0.8,{"She":0.8066833019256592,"It":0.10038717836141586,"The":0.07669007033109665},"She thought it was pretty and wanted to keep it. She put it in her pocket and continued to wander. Lily walked and walked,…"],[1.0,{"She":0.7169875502586365,"It":0.13536059856414795,"The":0.1091291606426239},"She thought it was pretty cool and wanted to show it to her mommy. But, her mommy said it was too fragile, and they could…"],[1.4,{"She":0.5655819773674011,"It":0.17192500829696655,"The":0.1474064290523529},"She thought about this box so she decided to open it. She opened the box, but nothing there. She turned all around and…"],[2.0,{"She":0.39135465025901794,"It":0.17004381120204926,"The":0.15268102288246155},"She lifted herself over the walls when anything around the corner got darker, no light grew and there. To be scared, Lily…"]],"bench":[[64,1,864394,2.267111936],[16,4,365721,0.772915712],[4,16,91877,0.37854464]],"stats":[["Small",2615424,1759968.2506452345,1.7807817459106445,89456640,54.12501329462975,1.803122639656067,152.52289687702432],["Medium",12318720,856385.0373347846,1.5060033798217773,37273600,43.657189255114645,1.521811604499817,313.45182867208496],["Large",52021760,252241.17774740042,1.3691856861114502,29818880,119.01699447911233,1.3825639486312866,1064.201564539224]]};
+'use strict';
+const el=id=>document.getElementById(id);
+const many=q=>Array.from(document.querySelectorAll(q));
+const num=(v,n=3)=>v.toFixed(n).replace('-','−');
+const pct=(v,n=2)=>num(100*v,n)+'%';
+const count=v=>Math.round(v).toLocaleString('en-US');
+const words=lab.vocab;
+const word=(r,c)=>words[lab.x[r][c]];
+const prefix=(r,c)=>lab.x[r].slice(0,c+1).map(i=>words[i]).join(' ');
+const A=lab.before, L=lab.learned;
+const each=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const animate=(node,cl='drop')=>{node.classList.remove(cl);void node.offsetWidth;node.classList.add(cl)};
+const note=(id,msg)=>{el(id).textContent=msg;animate(el(id))};
+const on=(id,fn)=>el(id).addEventListener('click',fn);
+const watch=(id,fn)=>el(id).addEventListener('input',fn);
+const setPressed=(node,v)=>node.setAttribute('aria-pressed',String(v));
+function head(items){return '<thead><tr>'+items.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead>'}
+function line(items,cl=''){return '<tr class="'+cl+'"><th scope="row">'+items[0]+'</th>'+items.slice(1).map(x=>'<td>'+x+'</td>').join('')+'</tr>'}
+function table(id,headers,rows,caption=''){
+ el(id).innerHTML=(caption?'<caption>'+caption+'</caption>':'')+head(headers)+'<tbody>'+rows.join('')+'</tbody>';
+}
+function quiz(id,question,opts,correct,feedback,onAnswer){
+ const parent=el(id);
+ parent.innerHTML='<p class="question" id="'+id+'Q">'+question+'</p><div class="answers" role="group" aria-labelledby="'+id+'Q">'+opts.map(x=>'<button type="button" aria-pressed="false">'+x+'</button>').join('')+'</div><div role="status" class="reply"></div>';
+ const buttons=Array.from(parent.querySelectorAll('button'));
+ const out=parent.querySelector('.reply');
+ buttons.forEach((button,i)=>button.onclick=()=>{
+   buttons.forEach((b,j)=>setPressed(b,j===i));
+   out.classList.toggle('try',i!==correct);
+   out.textContent=(i===correct?'Yes. ':'Try again. ')+feedback[i];
+   animate(out);
+   if(onAnswer)onAnswer(i===correct);
+ });
+}
+const chapters=many('main section');
+el('chapters').innerHTML=chapters.map((s,i)=>'<a href="#'+(i?s.id:'top')+'"><b>'+String(i+1).padStart(2,'0')+'</b>'+s.dataset.short+'</a>').join('')+'<a href="#record">Examples and measurements</a>';
+function menu(open){el('chapters').hidden=!open;el('menu').setAttribute('aria-expanded',String(open))}
+on('menu',()=>menu(el('chapters').hidden));
+on('chapters',e=>{if(e.target.closest('a')){menu(false);if(e.target.closest('a').hash==='#record')el('record').open=true}});
+document.addEventListener('click',e=>{if(!e.target.closest('nav'))menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('chapters').hidden){menu(false);el('menu').focus()}});
+let current=-1;
+const stages=['input','input','input','lookup','attention','block','scores','train','write','train','train','train','train'];
+let highlight='';
+const labels={input:'Token IDs',lookup:'Token + position',attention:'Attention',block:'Refinement',scores:'Scores',chances:'Probabilities',train:'Training',write:'Writing'};
+const atMap=()=>el('map').getBoundingClientRect().top<110&&el('map').getBoundingClientRect().bottom>150;
+on('mapLink',()=>{
+ if(!atMap()){
+   highlight=stages[current];
+   if(current===6){
+     if(el('grade').getBoundingClientRect().top<108) highlight='train';
+     else if(el('probabilities').getBoundingClientRect().top<108)highlight='chances';
+   }
+ }
+ many('[data-part]').forEach(n=>n.classList.toggle('here',n.dataset.part===highlight));
+});
+function locate(){
+ let j=0;
+ chapters.forEach((s,i)=>{if(s.getBoundingClientRect().top<104)j=i});
+ if(j!==current){
+   current=j;
+   
+   many('#chapters a').forEach((a,i)=>i===j?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));
+ }
+ const text=atMap()?'Network map'+(highlight?' / '+labels[highlight]:''):(j+1)+' / '+chapters.length+'   '+chapters[j].dataset.short;
+ if(el('current').textContent!==text)el('current').textContent=text;
+ el('progress').style.width=(100*window.scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))+'%';
+}
+window.addEventListener('scroll',locate,{passive:true});
+window.addEventListener('resize',locate);
+document.addEventListener('toggle',locate,true);
+on('size',()=>{
+ const mapping=atMap();
+ const ref=document.elementFromPoint(innerWidth/2,innerHeight*.38)?.closest('p,figcaption,h1,h2,h3,figure,pre,table');
+ const y=ref?.getBoundingClientRect().top;
+ setPressed(el('size'),document.body.classList.toggle('large'));
+ if(mapping)el('map').scrollIntoView();else if(ref)window.scrollBy(0,ref.getBoundingClientRect().top-y);
+ locate();
+});
+el('guess').onsubmit=e=>{
+ e.preventDefault();
+ const w=el('guessWord').value.trim();
+ el('guess').hidden=true;el('original').hidden=false;
+ el('guessFeedback').textContent=w.toLowerCase()==='red'?'You picked the very word in the line. Could anything else have fitted?':w?'You chose “'+w+'”. The writer chose “red”. This line records one choice. Other continuations could still make sense.':'The next word in this copy was “red”. A different writer might have chosen “small” or “blue”.';
+ animate(el('original'));el('resetGuess').focus({preventScroll:true});
+};
+on('resetGuess',()=>{el('original').hidden=true;el('guess').hidden=false;el('guessWord').value='';el('guessWord').focus()});
+function shifted(yes){
+ el('shift').classList.toggle('moved',yes);
+ el('move').disabled=yes;el('undo').disabled=!yes;
+ el('shiftText').textContent=yes?'Top row, inputs. Bottom row, targets. At “a”, we predict “red”. At “red”, we predict “ball”.':'The two copies start out identical. Watch what falls under “a”.';
+}
+on('move',()=>shifted(true));on('undo',()=>shifted(false));shifted(false);
+function pairQuiz(){
+ many('#mergeWords span').forEach(s=>s.classList.remove('join'));el('pairReset').hidden=true;
+ quiz('pairs','Which pair occurs most often?',['ed','re','ea'],1,[
+ '“ed” appears twice, both times in “red”. Check the first two letters of every word.',
+ '“re” occurs three times. Join it into one token in both copies of “red” and in “read”.',
+ '“ea” appears only in “read”. Count the pairs in the two copies of “red” as well.'],
+ ok=>{many('#mergeWords span').forEach(s=>s.classList.toggle('join',ok));el('pairReset').hidden=!ok});
+}
+pairQuiz();on('pairReset',()=>{pairQuiz();el('pairs').querySelector('button').focus({preventScroll:true})});
+function pieces(id,arr){
+ el(id).innerHTML=arr.map(([w,n])=>'<span>'+w.replace('Ġ','·')+'<small>'+n+'</small></span>').join('');
+}
+function shell(){
+ const toggle=el('shellToggle');
+ const had=toggle.dataset.split==='1';
+ if(!had){
+   pieces('shellPieces',lab.shell);animate(el('shellPieces'),'moving');
+   toggle.textContent='Join the sentence again';
+ }else{el('shellPieces').textContent='Lily found a shiny seashell.';toggle.textContent='Show the tokenizer’s split'}
+ el('shellNote').textContent=had?'The original sentence has five words and a period.':'Nine tokens including the period. Each integer is the ID of the piece above it. A dot at the left of a piece stands for a space.';
+ toggle.dataset.split=had?'0':'1';el('shellSolution').open=!had;
+}
+el('shellToggle').dataset.split='1';shell();on('shellToggle',shell);
+pieces('realLine',lab.story);['toy','exitVocab'].forEach(id=>pieces(id,words.map((s,i)=>[s,i])));
+const th=['Row',0,1,2,3];
+table('taps',th,lab.x.map((row,r)=>line([r,...row.map((i,c)=>'<button data-row="'+r+'" data-col="'+c+'" aria-label="Row '+r+', position '+c+', '+words[i]+', ID '+i+'">'+words[i]+'<span class="n">'+i+'</span></button>')])),'Input x, with positions across the top');
+table('targetGrid',th,lab.y.map((row,r)=>line([r,...row.map(i=>words[i]+'<br>'+i)])),'Target y, with positions across the top');
+function readCell(r,c){
+ many('#taps button').forEach(b=>setPressed(b,+b.dataset.row===r&&+b.dataset.col===c));
+ many('#targetGrid td').forEach((cell,i)=>cell.classList.toggle('key',i===4*r+c));
+ const target=lab.y[r][c];
+ const hint=r===1&&c===2?'You found [1, 2]. ':r!==1?'Row 1 starts with Tom. ':'Position 2 is the third entry. ';
+ note('cellRead',hint+'Here the model reads “'+prefix(r,c)+'” and should predict “'+words[target]+'” (ID '+target+').');
+}
+many('#taps button').forEach(b=>b.onclick=()=>readCell(+b.dataset.row,+b.dataset.col));
+on('targets',()=>{
+ el('targetGrid').hidden=!el('targetGrid').hidden;
+ el('targets').textContent=el('targetGrid').hidden?'Show the target table':'Hide the target table';
+ if(!el('targetGrid').hidden)animate(el('targetGrid'),'moving');
+});
+quiz('count','Add a third five-word story. What is the shape of the input table?',['(3, 5)','(3, 4)','(4, 3)'],1,[
+ 'Five is the original length. Each line gives one fewer input because its last word serves only as the final target.',
+ 'Three stories give three rows. Four positions in each row give twelve training questions.',
+ 'Read the axes in order. Rows come first, followed by positions in a row.']);
+function lookup(){
+ const row=+el('lookRow').value;
+ const c=el('lookPos').value===''?2:+el('lookPos').value;
+ el('lookPos').innerHTML=each(4,i=>'<option value="'+i+'">'+i+', '+word(row,i)+'</option>');el('lookPos').value=c;
+ const id=lab.x[row][c];
+ el('lookRead').textContent='“'+words[id]+'” selects vocabulary row '+id+'. Position '+c+' selects position row '+c+'.';
+ table('lookTable',['Feature',words[id],'Position '+c,'Sum'],A.token[id].map((t,i)=>line([i,num(t,5),num(A.seat[c][i],5),'<b>'+num(A.z[row][c][i],5)+'</b>'])));
+ animate(el('lookTable'));
+}
+watch('lookRow',lookup);watch('lookPos',lookup);lookup();
+quiz('boundary','At “saw”, which words can the model read?',['Lily','Lily saw','Lily saw a'],1,[
+ 'Include the current word. It is the answer after that word that must stay hidden.',
+ '“saw” predicts “a”. The reader can use both words through “saw”, but has to stop there.',
+ 'The third word is the answer for this reader. Stop one word sooner.'],ok=>{if(ok)el('maskReveal').open=true});
+let reader=1,leaking=false,blue=false,compared=false;
+function mask(){
+ const story=['Lily','saw','a',blue?'blue':'red'];
+ table('mask',['Reader',...story],story.map((w,r)=>'<tr class="'+(r===reader?'chosen':'')+'"><th scope="row"><button aria-pressed="'+(r===reader)+'" data-r="'+r+'">'+w+'</button></th>'+each(4,c=>leaking||c<=r?'<td class="ok">Yes</td>':'<td>×</td>')+'</tr>'),'Columns are possible sources');
+ many('#mask button').forEach(b=>b.onclick=()=>{reader=+b.dataset.r;compared=false;blue=false;mask();many('#mask button')[reader].focus({preventScroll:true})});
+ el('readRule').textContent='“'+story[reader]+'” can read “'+story.slice(0,leaking?4:reader+1).join(' ')+'”. '+(reader===3?'The last position has no later inputs in this row.':leaking?'That includes the answer at the next position.':'The next word is hidden.');
+ el('permit').textContent=leaking?'Restore the mask':'Allow future words';
+ el('swap').textContent=blue?'Replace blue with red':'Replace red with blue';
+ const pair=A.move[leaking?1:0].map(p=>p[reader]);
+ const ruling=reader===3?'At the last position we changed the reader itself. Its answer can change.':leaking?'The last input affects an earlier prediction.':'Both endings give identical odds here.';
+ el('perturb').innerHTML='Chance of predicting “red” at position '+reader+'<br>'+(compared?['red','blue']:['red']).map((v,i)=>'<span class="'+(i===+blue?'word':'')+'">Last input “'+v+'” gives '+pct(pair[i],4)+'.</span>').join(' ')+' '+(compared?ruling:'Replace the last input to compare.');
+ animate(el('perturb'));
+}
+mask();on('permit',()=>{leaking=!leaking;compared=false;blue=false;mask();animate(el('mask'),'moving')});on('swap',()=>{blue=!blue;compared=true;mask()});
+function blend(){
+ const state=lab[el('attWhen').value],h=+el('attHead').value;
+ const w=state.weights[h][2],v=state.v[h].map(s=>s[0]);
+ table('blend',['Source','Match','Share','Value','Sent'],w.map((p,i)=>
+   line([word(0,i),i===3?'Hidden':num(state.scores[h][2][i],5),p>0&&p<.0001?'&lt;0.01%':pct(p,2),num(v[i],5),num(v[i]*p,5)],i===3?'':'')
+ ));
+ many('#blend tbody tr').forEach((r,i)=>{r.cells[2].className='data';r.cells[2].style.setProperty('--v',pct(w[i]))});
+ note('mixResult','The four contributions add to '+num(state.mix[h][2][0],5)+' before rounding. “Red” gets 0% because it lies to the right of “a”.');
+ animate(el('blend'),'moving');
+}
+function startHead(){el('attWhen').value='before';el('attHead').value='0';blend()}
+on('blendReset',()=>{startHead();el('blendStart').scrollIntoView()});
+document.querySelector('a[href="#blendStart"]').onclick=startHead;
+watch('attHead',blend);watch('attWhen',blend);blend();
+table('dot',['Entry','Query','Key','Product'],A.q[0][2].map((v,i)=>line([i,num(v,5),num(A.k[0][0][i],5),num(v*A.k[0][0][i],6)])));
+el('feature').innerHTML=each(8,i=>'<option>'+i+'</option>');
+function residual(){
+ const f=+el('feature').value;
+ table('residual',['At “a”','Lily’s row','Tom’s row'],[['z','Start'],['message','Attention change'],['after','After adding'],['update','Feed-forward change'],['hidden','After adding again']].map(([name,text])=>line([text,num(A[name][0][2][f],6),num(A[name][1][2][f],6)],name==='message'?'arr':'')));
+ animate(el('residual'));
+}
+watch('feature',residual);residual();
+quiz('hiddenQuiz','Suppose we turn off attention in this one block. What happens to the two lists at “a”?',['They differ by name','They remain identical','They turn into zeros'],1,[
+ 'The name is at another position. Which operation can reach it?',
+ 'The same token, position and feed-forward calculation give the same result. No operation can bring in the name now.',
+ 'The shortcuts carry the original list forward even if attention adds nothing.']);
+let shares=false;
+function odds(){
+ const logits=A.logits[0][2];
+ table('odds',shares?['Word','Score','Positive','Chance']:['Word','Score'],logits.map((s,i)=>line([i===4?"red (target)":words[i],num(s,5),...(shares?[num(Math.exp(s),4),pct(A.prob[0][2][i])]:[])],i===4?'key':'')));
+ el('soft').textContent=shares?'Show raw scores only':'Turn scores into percentages';
+ el('oddsRead').textContent=shares?'“a” leads with 14.09%. The actual target “red” gets 12.94%. All eight shares add to 100% before rounding.':'';
+ if(shares)animate(el('odds'),'moving');
+}
+odds();on('soft',()=>{shares=!shares;odds()});
+function penalty(){
+ const c=+el('chance').value;
+ el('penalty').innerHTML='<b>'+c+'%</b> for the answer costs <b>'+num(-Math.log(c/100),3)+'</b> nats.';
+}
+watch('chance',penalty);penalty();
+many('[data-chance]').forEach(b=>b.onclick=()=>{el('chance').value=b.dataset.chance;penalty()});
+table('losses',['Prefix','Target','Chance','Loss'],lab.y.flatMap((row,r)=>row.map((t,c)=>line([prefix(r,c),words[t],pct(A.prob[r][c][t]),num(-Math.log(A.prob[r][c][t]))]))));
+quiz('conflict','If “red” gains probability at the expense of “blue”, which penalties rise?',['All ten','The seven for red','The three for blue'],2,[
+ 'The actual answer differs from line to line. More chance for “red” helps when that is the answer.',
+ 'A penalty falls as the model gives more chance to the actual answer. What happens on the other three lines?',
+ 'Each line ending in “blue” now costs more. If we push its chance near zero, the three penalties become very large.']);
+table('comparison',['Question','Before','After one update'],[
+ line(['“red” after Lily saw a',pct(A.prob[0][2][4]),pct(lab.after.prob[0][2][4])]),
+ line(['“blue” after Tom saw a',pct(A.prob[1][2][5]),pct(lab.after.prob[1][2][5])]),
+ line(['Mean loss, eight questions',num(A.loss,4),num(lab.after.loss,4)])
+],'CPU measurements on the same batch');
+quiz('shared','Which color prediction became less likely even as mean loss fell?',['Red for Lily','Blue for Tom','Neither'],1,[
+ 'Lily’s answer went from 12.94% to 14.04%. Check the second line.',
+ 'The story supplies “blue” for Tom, but the joint edit reduced its chance from 12.63% to 11.77%.',
+ 'A lower average can hide a setback. Scan for a row whose answer received less probability.']);
+let stage=0,tasks=[];
+const traceActions=['Run the forward pass','Send feedback backward','Apply the optimizer step','Predict again','Replay from the start'];
+const traceMessages=[
+ 'The parameter starts at 0.03516. The next operation uses it to read or score words.',
+ 'The target probability is 12.94% and the batch loss is 2.0664. The parameter is still 0.03516.',
+ 'Backward reaches the embedding with a gradient of +0.00221. No edit yet. Would a small decrease help?',
+ 'AdamW moves the first feature to 0.01516. We need another forward pass to find the new probabilities.',
+ 'The next forward pass gives “red” 14.04%. The same eight questions now cost 2.0115 nats per token.'
+];
+function trace(to){
+ tasks.forEach(clearTimeout);tasks=[];stage=to;
+ const rows=many('#traceSteps li');
+ const edits=['<strong>Embedding</strong> for “red”, first feature '+num((stage>=3?lab.after:A).token[4][0],5),'<strong>Block</strong> and final comparisons','<strong>Probability</strong> of “red” after “Lily saw a”','<strong>Mean loss</strong> on eight questions'];
+ if(stage===1||stage===2||stage===4){
+    const m=stage===4?lab.after:A;
+    edits[2]='<strong>Probability</strong> of “red” is '+pct(m.prob[0][2][4])+', a penalty of '+num(-Math.log(m.prob[0][2][4]),3)+'.';
+    edits[3]='This penalty plus seven others, divided by eight, gives a <strong>mean loss</strong> of '+num(m.loss,4)+'.';
+ }
+ if(stage===2)edits[0]+=' with gradient +'+num(lab.grad[4][0],5);
+ if(stage===3)edits[0]='<strong>Updated feature</strong> '+num(A.token[4][0],5)+' becomes '+num(lab.after.token[4][0],5);
+ rows.forEach((r,i)=>{r.className='';r.innerHTML=edits[i]});
+ const order=stage===2?[3,2,1,0]:stage===3||stage===0?[0]:[0,1,2,3];
+ const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:248;
+ order.forEach((i,n)=>tasks.push(setTimeout(()=>{rows[i].classList.add('live');if(n<order.length-1)rows[i].classList.add('visit')},n*delay)));
+ if(stage===0)el('gradientInfo').open=false;el('traceNext').textContent=traceActions[stage];note('traceRead',traceMessages[stage]);
+}
+on('traceNext',()=>trace((stage+1)%5));on('traceReset',()=>trace(0));trace(0);
+quiz('backQuiz','We run through loss.backward() and stop. If we predict again on this batch, what should we see?',['A smaller loss','The same predictions','A new target'],1,[
+ 'The optimizer has not yet applied the gradients. Locate the line that edits the parameters.',
+ 'The gradients are ready, but the parameters still have their original values. This model has no random dropout.',
+ 'The target comes from the next word in the text. It stays fixed across updates.']);
+function rehearse(){
+ const i=+el('rehearse').value;
+ const m=i===0?A:i===121?L:null;
+ const chance=m?m.prob[0][2][4]:lab.red[i-1];
+ const loss=m?m.loss:lab.steps[i-1];
+ el('rehearsal').innerHTML='<b>Update '+i+'</b><br>Chance of “red” after “Lily saw a” <b>'+pct(chance)+'</b><br>Mean loss <b>'+num(loss,5)+'</b> nats per token';
+}
+watch('rehearse',rehearse);many('[data-step]').forEach(b=>b.onclick=()=>{el('rehearse').value=b.dataset.step;rehearse()});rehearse();
+let nout=0;
+function grow(){
+ const r=+el('who').value;
+ const outputs=L.prob[r].slice(2).map(row=>row.indexOf(Math.max(...row)));
+ el('growing').innerHTML='<span class="word">'+prefix(r,2)+'</span>'+outputs.slice(0,nout).map(t=>' <span class="target">'+words[t]+'</span>').join('');
+ if(nout)animate(el('growing').lastElementChild,'moving');
+ el('nextWord').disabled=nout===2;
+ if(nout===2)note('growRead','Two predictions completed the line. The second choice used the word we just added to the context. Both used the same parameters.');
+ else{
+   const p=L.prob[r][2+nout][outputs[nout]];
+   note('growRead',(nout?'The new word is now part of the input. ':'')+'The model gives “'+words[outputs[nout]]+'” the highest chance, '+pct(p)+'.');
+ }
+}
+watch('who',()=>{nout=0;grow()});on('nextWord',()=>{nout++;grow()});on('startAgain',()=>{nout=0;grow()});grow();
+function samples(){
+ const [step,text]=runs.samples[+el('checkpoints').value];
+ el('stepNo').textContent=count(step);
+ note('snapshot',text);
+}
+watch('checkpoints',samples);samples();
+function heat(){
+ const [temp,w,txt]=runs.temps[+el('heat').value];
+ el('temperature').textContent=temp.toFixed(1);
+ const rows=[['She',w.She],['It',w.It||0],['The',w.The||0],['All others',Math.max(0,1-w.She-(w.It||0)-(w.The||0))]];
+ table('sampleOdds',['First token','Chance of drawing it'],rows.map(([s,p])=>'<tr><th scope="row">'+s+'</th><td class="data" style="--v:'+pct(p)+'">'+pct(p,2)+'</td></tr>'));
+ note('sampleText',txt);
+}
+watch('heat',heat);heat();
+function budget(){
+ const plans={base:[64,256,16384,'One update includes 64 groups of 256 predictions. Every row starts a new reading window.'],rows:[128,256,16384,'Twice as many questions contribute to each update. A reader at the end of a row still sees at most 256 tokens.'],length:[64,512,16384,'There are twice as many targets per update and twice as much room for context. The comparisons within each row grow faster.'],steps:[64,256,32768,'Each update is the same size. Doing it twice as often doubles the number of predictions and optimizer steps.']};
+ const [b,t,s,n]=plans[el('plan').value];
+ table('amount',['Quantity','Original','Your setting'],[['Rows',64,b],['Positions per row',256,t],['Targets per update',16384,b*t],['Updates',16384,s],['Total targets',268435456,b*t*s]].map(([name,old,v])=>line([name,count(old),count(v)],old!==v?'arr':'')));
+ note('budget',n);
+}
+watch('plan',budget);budget();
+table('bench',['Rows per pass','Passes','Tokens/s','GB'],runs.bench.map(([r,p,t,g])=>line([r,p,count(t),num(g,2)])),'Equal work per optimizer update');
+quiz('benchQuiz','Which is the fastest measured option under a 1 GB allocation limit?',['64 rows','16 rows','4 rows'],1,[
+ 'One pass is quickest, but it needs 2.27 GB. First rule out anything over 1 GB.',
+ 'Four passes of 16 rows fit at 0.77 GB and process 365,721 tokens per second.',
+ 'Four rows fit easily, but another option also stays under the limit and runs faster.']);
+quiz('trapQuiz','Which trial looks like it memorized a tiny practice set?',['A','B','The ordinary run'],1,[
+ 'A does well even on fresh text under its own reading rule. Look for a gap between familiar examples and new ones.',
+ 'B is nearly perfect on its practice batch and terrible on new text. Now open both explanations to see how A got such a low score.',
+ 'The ordinary run is about equally surprised by practice and fresh examples. Look for the largest gap.']);
+quiz('pilotQuiz','Which peak had the lowest validation loss for both seeds?',['0.0003','0.0006','0.001'],2,[
+ 'This is the smallest rate, but both of its losses are above 4. Compare the scores within each seed.',
+ 'It beats the smallest rate for both seeds. Compare each column with the last row.',
+ 'Both seed columns favor 0.001. That makes it a good bet among these three choices for a longer run.']);
+table('mainTable',['Model','Parameters','Tokens/s','Validation loss'],runs.stats.map(([name,params,speed,val])=>line([name,num(params/1e6,2)+' M',count(speed),num(val)])),'Final runs. M means million parameters.');
+quiz('pilotLimits','What can the shorter trials establish?',['Best of three at 192 steps','Best possible rate','Best after 16,384 steps'],0,[
+ 'Both seeds support that limited claim. Longer training or a new rate could change the result.',
+ 'Rates higher than 0.001 were never tried. The winner lies at the edge of this search.',
+ 'These measurements end after 192 updates. The relative ranking later is still unknown.']);
+quiz('race','If the entire training budget is available, which model has the lowest validation loss?',['Small','Medium','Large'],2,[
+ 'Small processes the most tokens each second. Check the loss column for the quality measure.',
+ 'Medium beats Small on loss. Check the third row before choosing.',
+ 'Large reaches 1.369 nats per token, the lowest observed final validation loss. Its full run takes about 17.74 minutes.']);
+table('threshold',['Model','Training tokens','Elapsed seconds'],runs.stats.map(r=>line([r[0],count(r[4]),num(r[5],1)])),'First observed validation loss of 2 or less');
+quiz('raceTime','You have 50 seconds on this GPU. Which run reached the target in time?',['Small','Medium','Large'],1,[
+ 'Small is fastest per token, yet takes 54.1 seconds to reach this quality threshold.',
+ 'Medium reaches the target after 43.7 seconds. Large needs fewer examples, but it takes more time to process them.',
+ 'Large uses the fewest tokens, but the clock reaches 119 seconds before the first qualifying check.']);
+table('sealed',['Model','Validation loss','Test loss'],runs.stats.map(r=>line([r[0],num(r[3]),num(r[6])])),'Full run, nats per token');
+quiz('exitA','Which target belongs to position 2?',['a','red','kite'],1,[
+ '“a” is the input at position 2. Move one place to the right in the original line.',
+ '“red” comes right after “Tom saw a”. Its toy ID is 4.',
+ '“kite” answers the last question, after “red”. Start counting positions at zero.']);
+quiz('exitB','Replace the input “red” at position 3 with “blue” in the original line. Before updating the parameters, what changes at position 2?',['Only the target','Only the scores','Both','Neither'],0,[
+ 'The target changes to “blue”. The reader still sees exactly “Tom saw a”, so its scores stay fixed even though its loss can change.',
+ 'The model at position 2 cannot see the new color. The shifted answer key does include it.',
+ 'The new color changes the observed answer. Which words can reader 2 actually use to calculate its scores?',
+ 'The earlier scores stay fixed. Now slide the answer row one word left and check the new target.']);
+quiz('exitC','When writing after “Tom saw a”, the model chooses “blue”. What happens next?',['Append “blue”','Correct it to “red”','Update the weights'],0,[
+ 'Its next prediction uses “Tom saw a blue”. During generation, its own output becomes part of the next input.',
+ 'That would use an answer key. Imagine the rest of the line is still covered.',
+ 'Updating requires feedback. During ordinary generation, only the context grows.']);
+locate();
+
+</script>
+</body></html>

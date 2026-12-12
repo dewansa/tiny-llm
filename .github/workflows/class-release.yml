@@ -1,8 +1,8 @@
-name: Attach verified class files
+name: Publish standalone reading lesson
 on:
   push:
     branches: [release-assets-v1]
-    paths: ['ready.sha256']
+    paths: ['reading.sha256']
 permissions:
   contents: write
 jobs:
@@ -12,15 +12,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Package the CPU lab and verify the exact files
-        run: |
-          set -eu
-          zip -qr -1 Classroom.zip TinyStories
-          sha256sum --check ready.sha256
-          unzip -tq Classroom.zip
-          sha256sum Classroom.zip > Classroom.sha256
-      - name: Attach class materials to the draft
+          sparse-checkout: |
+            TinyStories/Beginner.html
+            TinyStories/Live-route.html
+            TinyStories/Teaching-brief.md
+            reading.sha256
+          sparse-checkout-cone-mode: false
+      - name: Attach the verified lesson and instructor route
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v1.0.0 Classroom.zip Classroom.sha256 TinyStories/Lesson.html TinyStories/Playground.html TinyStories/Guide.html TinyStories/Report.html TinyStories/Worksheet.html TinyStories/Tensor*.ipynb
+          sha256sum -c reading.sha256
+          gh release upload v1.0.0 TinyStories/Beginner.html TinyStories/Live-route.html TinyStories/Teaching-brief.md
