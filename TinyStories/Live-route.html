@@ -23,7 +23,7 @@ pre code{color:#dcffed;background:none;padding:0}a,strong{color:#0b6858}blockquo
 <tr>
 <td>9:00–9:08</td>
 <td style="text-align:right">8</td>
-<td><strong>1. The next word.</strong> Take three different guesses before revealing the line. Ask which one the text rewards. At 9:02 trace the map from text to next-token chances. Have students point to the branch that edits the model and the one that appends a word. At 9:06 ask what belongs below “a”, then move the lower copy. The question includes the entire prefix.</td>
+<td><strong>1. The next word.</strong> Take three different guesses before revealing the line. Ask which one the text rewards. At 9:02 trace the map from “·a” at token ID 259 to the next-token chances. Point out the attention and feed-forward calculations in each block. Have students point to the branch that edits the model and the one that appends a word. At 9:06 ask what belongs below “a”, then move the lower copy. The question includes the entire prefix.</td>
 </tr>
 <tr>
 <td>9:08–9:17</td>
@@ -33,7 +33,7 @@ pre code{color:#dcffed;background:none;padding:0}a,strong{color:#0b6858}blockquo
 <tr>
 <td>9:17–9:29</td>
 <td style="text-align:right">12</td>
-<td><strong>3. Rows and shapes.</strong> Announce the switch to eight whole words. Allow 90 seconds to write Tom’s two lists. Have a student select row 1, position 2. If they pick “blue”, ask whether they clicked the input or its answer. The compact line below the input shows the selected prefix and answer together. Reveal the targets and scroll to the matching highlight. At 9:25 run notebook §2 and check the shifted slices against the lists.</td>
+<td><strong>3. Rows and shapes.</strong> Announce the switch to eight whole words. Allow 90 seconds to write Tom’s two lists. Have a student select row 1, position 2. If they pick “blue”, ask whether they clicked the input or its answer. Pause after the prefix appears. Take a prediction, then reveal the target table. The compact line now pairs the selected prefix with its answer. At 9:25 run notebook §2 and check the shifted slices against the lists.</td>
 </tr>
 <tr>
 <td>9:29–9:37</td>
@@ -43,12 +43,12 @@ pre code{color:#dcffed;background:none;padding:0}a,strong{color:#0b6858}blockquo
 <tr>
 <td>9:37–9:49</td>
 <td style="text-align:right">12</td>
-<td><strong>5. Attention.</strong> Have students draw the allowed sources for “saw” before expanding the grid. Select “a”, replace “red”, allow the future, then replace “red” again. Ask what changed. Restore the mask. Read one row of the blend table at the starting settings. Point from 33.43% and 0.03122 to their product. If students interpret a high share as a prediction, ask whether a column names a source or an output.</td>
+<td><strong>5. Attention.</strong> Predict the boundary at “saw”. Select “a”, replace “red”, allow the future and repeat. Ask “Did any digit change?” Restore the mask. Explain how Lily’s first value, 0.03122, combines with her share, 33.43%. Ask which source pulls the sum down, then reveal the amounts sent. At 9:47 run notebook §§4–7 together, showing only §5’s grid. Point to the third row. Say “0.33 means about 33% here. This is a share of a message.” Return to the HTML.</td>
 </tr>
 <tr>
 <td>9:49–9:55</td>
 <td style="text-align:right">6</td>
-<td><strong>6. Transformer blocks.</strong> Trace the first difference between the two copies of “a”. Point out both additions. Give the per-position network and normalization one minute each. Run notebook §§4–7 together, showing only the §5 grid. Say “The printed check uses saw. Like a, it begins the same way in both rows and can read the different names.” Save §7 scores for after the break.</td>
+<td><strong>6. Transformer blocks.</strong> Trace the first difference between the two copies of “a”. Follow both additions and explain how the original list travels through each shortcut. Spend one minute each on normalization and the feed-forward network. Close by asking which operation can first bring in the different names and why.</td>
 </tr>
 <tr>
 <td>9:55–10:00</td>
@@ -63,7 +63,7 @@ pre code{color:#dcffed;background:none;padding:0}a,strong{color:#0b6858}blockquo
 <tr>
 <td>10:07–10:18</td>
 <td style="text-align:right">11</td>
-<td><strong>8. One update.</strong> Pause just before the backward step. Take a vote on whether it edits a weight. Step through the animation. At 10:12 run §§8–9 in Jupyter. Read the losses 2.0664 and 2.0115. In the HTML, ask which answer got worse. The chance of Tom’s “blue” fell to 11.77%. Run §§10–11 and ask what the near-zero loss establishes. Return to the saved slider if needed. The notebook curve ends just before the last update.</td>
+<td><strong>8. One update.</strong> Raise only Lily’s score by 0.01 in the thought experiment. Ask why Tom’s penalty stays still. Run the real trace and pause before backward for a vote on whether it edits parameters. Explain why AdamW’s first change here is about the learning rate of 0.02. At 10:13 make one trip to Jupyter for §§8–9. Read 2.0664 and 2.0115, then return to the two color predictions in the HTML. Tom’s “blue” lost probability. Compare saved updates 42, 44 and 121. Ask what memorizing both lines establishes.</td>
 </tr>
 <tr>
 <td>10:18–10:28</td>
@@ -88,7 +88,7 @@ pre code{color:#dcffed;background:none;padding:0}a,strong{color:#0b6858}blockquo
 <tr>
 <td>10:56–11:00</td>
 <td style="text-align:right">4</td>
-<td><strong>13. Your turn.</strong> Give 90 seconds for the new sentence. Take 60 seconds of responses on the effect of swapping the color. Spend 60 seconds on the worked answer. Use 30 seconds to close on the difference between changing a context and changing a parameter.</td>
+<td><strong>13. Your turn.</strong> Give 90 seconds for the new sentence. Take 60 seconds of responses on the effect of swapping the color. Spend 60 seconds on the worked answer. Use 30 seconds to distinguish adding context from editing parameters. Ask what evidence we would need on fresh stories.</td>
 </tr>
 <tr>
 <td><strong>Total</strong></td>

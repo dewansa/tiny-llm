@@ -9,7 +9,8 @@ pre code{color:#dcffed;background:none;padding:0}a,strong{color:#0b6858}blockquo
 @media print{body{font-size:11pt;background:white;padding:0}h2,h3{break-after:avoid}tr,pre{break-inside:avoid}h1{font-size:34pt}h2{font-size:22pt}}
 </style><body><h1>One word ahead</h1>
 <h2>Instructor guide for a two-hour class</h2>
-<p><strong>Open Lesson.html and Playground.html in two browser tabs.</strong> They contain the animations, real measurements and saved stories. The saved demos work without Wi-Fi. Print Worksheet.html for each student or let them type straight into the page and save it as PDF before closing. Use a desktop browser after downloading and unzipping the files. A GitHub preview will show source code.</p>
+<p><strong>For the first session, start with Beginner.html.</strong> It teaches the subject through a worked example and gives feedback at each step. Use Live-route.html if presenting the reading lesson. Its timings include guided practice. Students can open that same Beginner.html on their own. Share Worksheet.html for additional practice.</p>
+<p>The rest of this guide is an <strong>alternative route using animated slides</strong>. Choose one route for the two hours. For the slide route, open Lesson.html and Playground.html in two browser tabs. They contain the animations, real measurements and saved stories. The saved demos work without Wi-Fi. Print Worksheet.html for each student or let them type straight into the page and save it as PDF before closing. Use a desktop browser after downloading and unzipping the files. A GitHub preview will show source code.</p>
 <p>The lesson asks whether a network can learn to write a story by making one small prediction at a time. By 11 AM, students should be able to point to the input and label, explain why the future is hidden, distinguish feedback from a weight update and challenge an impressive score.</p>
 <h3>Before the room fills</h3>
 <ol>
@@ -107,4 +108,7 @@ python -m jupyter lab &quot;Tensor lab.ipynb&quot;
 </code></pre>
 <h2>Teaching boundaries</h2>
 <p>The token and ID example uses the GPU tokenizer. The notebook then switches to an eight-word classroom vocabulary so every value fits on screen. The arrows, toy scores and one-weight curve illustrate mechanics. Charts, story outputs, head weights and the measured batch comparison come from the included experiments. Encoded punctuation and incomplete bytes can appear in raw samples. Preserve them when discussing cleaning. Never promise factual answers, classroom-safe unreviewed generation or a general scaling law from three models.</p>
+<h2>Optional lab after the exit ticket</h2>
+<p>For a five-minute variation, replace the last-quarter discussion with <strong>slides 42–44</strong>. Move both words in the rotary diagram. Ask which feature will help most, then reveal the two seeds. For a second five minutes use <strong>slides 45–47</strong> to see what happens when the models revisit the training stories. Ask when another pass becomes poor value.</p>
+<p>The first study stays fixed at 268 million tokens. For a live comparison, start the server, choose <strong>Live writing</strong> and alternate between <strong>16,384</strong> and <strong>65,536 · extended</strong> for the same size. Keep the prompt and seed fixed. Open Followup.html for the detailed methods. The saved training rewind, attention and blind vote tabs still show the first study.</p>
 </body></html>

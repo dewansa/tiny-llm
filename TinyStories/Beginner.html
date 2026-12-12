@@ -206,6 +206,18 @@ body.large #map{font-size:clamp(19px,1.6vw,27px)}
 nav>div{gap:.6em}
 nav .current{font-size:.82em}
 }
+#comparison td,#comparison thead th:nth-child(2),#nudgeTable td,#nudgeTable thead th:nth-child(2){white-space:nowrap;overflow-wrap:normal}
+#comparison th:first-child,#nudgeTable th:first-child{width:48%}
+#comparison thead th:last-child,#nudgeTable thead th:last-child{overflow-wrap:normal}
+#nudgeTable tr:last-child th{font-weight:700}
+#blend td{white-space:nowrap}
+@media(max-width:380px){
+#comparison th:first-child,#nudgeTable th:first-child{width:auto}
+#comparison th,#nudgeTable th{overflow-wrap:normal}
+#comparison td,#nudgeTable td{padding-inline:.25em}
+#blend tr>*{padding-inline:.1em}
+#blend th:first-child{font-size:.94em}
+}
 </style>
 </head>
 <body id="top">
@@ -234,23 +246,23 @@ nav .current{font-size:.82em}
 <div class="mapinput" data-part="input">
 <table aria-label="Real vocabulary addresses for our three input pieces"><tbody>
 <tr><th><a href="#pieces">Tokens</a></th><td>Lily</td><td>·saw</td><td>·a</td></tr>
-<tr><th><a href="#ids">Row IDs</a></th><td>342</td><td>412</td><td>259</td></tr>
+<tr><th><a href="#ids">Token IDs</a></th><td>342</td><td>412</td><td>259</td></tr>
 </tbody></table>
-<div>Before the network, a <strong>tokenizer</strong> splits text into pieces. Each vocabulary ID selects a list of numbers, a vector, from the network’s table. A dot marks a space.</div>
+<div>A <strong>tokenizer</strong> cuts text into pieces called tokens. The dot means a space. “·a” has entry 259 in the vocabulary. At that address the network keeps a list of adjustable numbers, a vector.</div>
 </div>
 <div class="flow" aria-label="Inside the network in reading order">
 <div data-part="lookup"><a href="#lookup">Token + position</a><p>Add learned vectors for <em>what</em> and <em>where</em>.</p></div>
 <div data-part="attention"><a href="#attention">Attention</a><p>Let “a” read “Lily” while hiding the answer.</p></div>
-<div data-part="block"><a href="#block">Refinement</a><p>Combine clues at each position separately.</p></div>
+<div data-part="block"><a href="#block">Feed-forward</a><p>Combine clues at each position separately.</p></div>
 <div data-part="scores"><a href="#prediction">Scores</a><p>Rank possible next tokens using the list at “a”.</p></div>
 <div data-part="chances"><a href="#probabilities">Probabilities</a><p>Share 100% of the chance among the choices.</p></div>
 </div>
-<div class="repeating">Each <a href="#attention">Transformer block</a> repeats attention and refinement. Normalization keeps the scale steady. Residual shortcuts add changes to the old lists so the next block can build on them.</div>
+<div class="repeating">A <a href="#block">Transformer block</a> pairs attention with a feed-forward network. Once attention brings the name to “a”, the network can use both clues together. Normalization keeps the scale steady. Residual shortcuts add changes to the starting lists so later blocks can use them.</div>
 <div class="branches">
 <div data-part="train"><a href="#grade">Training with a known answer</a><p>Grade its chance with a penalty called loss. Send feedback backward. Edit the parameters.</p><b>Repeat with another example.</b></div>
 <div data-part="write"><a href="#write">Writing without an answer key</a><p>Draw a token using the probabilities and append it. Keep the parameters fixed.</p><b>Repeat with the longer text.</b></div>
 </div>
-<p class="mapfoot">Follow a link to explore. Our <a href="#batch">two-row example</a> compares Lily with Tom using eight words. There “a” becomes ID 3. Use <b>Map</b> to come back.</p>
+<p class="mapfoot">The <a href="#batch">two-row example</a> compares Lily with Tom. Switching to its eight-word vocabulary changes the address of “a” from 259 to 3. Select a step to explore. <b>Map</b> brings you back.</p>
 </div>
 </div>
 <p>Practicing the training branch on ordinary text is called <strong>pretraining</strong>. A large language model, or LLM, uses many more parameters and examples than we need to see how this works. We’ll trace one prediction in a tiny network. Then we’ll see how three bigger networks did on new stories.</p>
@@ -297,7 +309,7 @@ nav .current{font-size:.82em}
 <p>These equal-length lists stack neatly. A group of examples that we process together is a <strong>batch</strong>. Our batch has two rows. Each row has four positions, numbered 0 through 3, just like Python lists.</p>
 <figure class="wide">
 <p class="question">Which word should the model predict at row 1, position 2?</p>
-<p class="note">Choose a cell to read the question up to that position. Each small number is the word’s toy ID.</p>
+<p class="note">Choose a cell to see the words available at that position. Predict its target before showing the answer table. The small numbers are toy IDs.</p>
 <table id="taps"><caption>Input words and IDs</caption></table>
 <div id="cellRead" class="reply" aria-live="polite"></div>
 <div class="line"><button id="targets">Show the target table</button></div>
@@ -338,39 +350,42 @@ z = token + seat      <span class="comment"># (2, 4, 8)</span></code></pre>
 <section id="attention" data-short="Attention">
 <h2>Which words can “a” read?</h2>
 <p>The two beginnings in our <a href="#batch">toy batch</a>, “Lily saw a” and “Tom saw a”, have <a href="#lookup">identical lists at “a”</a>. To tell those two copies apart, the model needs a way to bring information from “Lily” or “Tom” to “a”. The words available for a prediction are its <strong>context</strong>. In our training game the context has a hard boundary. At “a”, reading the next word would give the answer away.</p>
-<p>We’d like to compute all four predictions in a row at once. Can we put the whole row in memory and still enforce four different boundaries? Take the question at “saw”. Which inputs can it use to predict the next word?</p>
+<p>We’d like to compute all four predictions in a row at once. Can we put the whole row in memory and still enforce four different boundaries?</p>
 <figure>
 <div class="quiz" id="boundary"></div>
 <details id="maskReveal"><summary>Check the boundary and try a different reader</summary>
 <table id="mask" aria-label="Reading permissions within the first story"></table>
 <p id="readRule" class="reply" aria-live="polite"></p>
 <p class="question">Select “a”. Would replacing the last input change the prediction at “a”?</p>
-<p class="note">We’ll hold every parameter fixed and change just one input.</p>
+<p class="note">Hold every parameter fixed. Replace “red”, then allow the future and repeat the replacement. Did any digit change?</p>
 <div class="line"><button id="permit">Allow future words</button><button id="swap">Replace red with blue</button></div>
 <div id="perturb" class="note" aria-live="polite"></div>
 <p class="note">Each row of this grid is a reader in Lily’s story. Each column is a possible source. “Yes” means the reader can use that source. The odds below the grid are a measurement from the untrained CPU model.</p></details>
 </figure>
-<p>The diagonal stays open. A position can read itself because it predicts the <em>next</em> token. Blocking the future is called a <strong>causal mask</strong>. It applies within a row. Lily never reads across into Tom’s row.</p>
+<p>In the grid, each reader can use its own word because it predicts the <em>next</em> token. Those four “Yes” cells form a diagonal. Blocking the future is called a <strong>causal mask</strong>. It applies within a row. Lily never reads across into Tom’s row.</p>
 <details><summary>How to interpret the replacement test</summary><p>At “a”, changing a future word must leave all the scores unchanged. For example, the chance of “red” stays at 12.9372% either way. Allow the future and compare again. The chance changes from 12.9340% to 12.9288%. Even this tiny change is a warning. A model that trains with this opening can learn to copy the answer.</p></details>
 <h3>Which of the allowed words matter?</h3>
 <p>One possibility would be to average all the allowed lists. That would always give equal importance to every position. Instead, the model can learn to choose a different blend for each reader. This operation is <strong>attention</strong>.</p>
-<p>Hold the reader at “a”. Each row below is one possible source in Lily’s sentence. One attention calculation, called a <strong>head</strong>, produces a list of four numbers. Follow only the first number for now.</p>
-<p>Suppose “Lily” offers 0.03122 for that first number. What if we take just 33.43% of it? Multiplying 0.03122 by 0.3343 gives about 0.01044. We can do the same with each other source, add up what they send and get one blended number.</p>
-<p>What sets the shares? First, <strong>normalization</strong> centers each position’s list and adjusts its spread. That gives all the lists a comparable scale. The model then uses three different learned calculations on them.</p>
-<p>The reader “a” makes a short list for what to look for, its <strong>query</strong>. Each source, including “Lily”, makes a list to match against that query, its <strong>key</strong>. Pair up their numbers, multiply matching entries, add the products and scale the sum. A higher match means a bigger share.</p>
-<p>Discard forbidden matches and turn the rest into positive shares adding to 100%. We call these shares <strong>attention weights</strong>. They vary with the input. The third calculation produces a <strong>value</strong> at each source, the information it can send. Our 0.03122 is the first number in Lily’s value. The same share applies to all four numbers in her value.</p>
-<figure class="wide">
-<p class="question" id="blendStart">How much does each source send to “a”?</p>
+<p>Start with Lily’s eight numbers. The model first centers each position’s list and adjusts its spread so the lists have comparable scales. That’s <strong>normalization</strong>. A single attention calculation, called a <strong>head</strong>, combines those eight normalized numbers into four numbers Lily can send. This message is her <strong>value</strong>.</p>
+<p>The first number in Lily’s value is 0.03122. A different calculation determines how much of her message “a” takes. Here it takes 33.43%. Multiplying 0.03122 by 0.3343 gives about 0.01044. The same share applies to all four numbers in her message.</p>
+<figure class="wide" id="blendStart">
+<p class="question">What reaches “a” from each source?</p>
+<p class="note">Keep “a” as the reader. Each row shows the first number of a source’s value. To get the amount sent, multiply that number by its share.</p>
 <div class="line"><label>CPU model <select id="attWhen"><option value="before">Before practice</option><option value="learned">Preview after 121 updates</option></select></label>
 <label>Head <select id="attHead"><option value="0">1</option><option value="1">2</option></select></label></div>
 <table id="blend" class="tight"></table>
+<div class="quiz" id="contribution"></div>
+<div class="line"><button id="sentToggle">Show the amounts sent</button><button id="blendReset">Reset to the starting head</button></div>
 <div id="mixResult" class="reply" aria-live="polite"></div>
-<figcaption>Each row shows the first number of one source’s value and the share sent. The last column multiplies them. We use unrounded numbers throughout and round only for display.</figcaption>
+<figcaption>The model uses unrounded numbers. The table rounds them for display. The smaller share of a permitted word can be tiny, while the hidden word gets exactly zero.</figcaption>
 </figure>
-<p>At the start, head 1 gives each allowed word about a third of the share because the match scores are all close to zero. The value at “a” is negative, so its contribution subtracts from the mix. The sum is about 0.01582. The forbidden word “red” has exactly zero share.</p>
-<details><summary>Optional preview of how attention changes with practice</summary>
-<p>After 121 edits to the parameters on these two lines, head 2 gives almost its whole share to “Lily”. The share for “a” is tiny but positive. Only “red” is blocked. A large share for the name lets information about Lily reach “a”. It doesn’t tell us which color the model will predict. We’ll return to how those edits work in <a href="#learn">one update</a>.</p>
-<button id="blendReset">Restore the starting model and head 1</button></details>
+<h3>Where do the shares come from?</h3>
+<p>The reader “a” makes a short list describing what to look for, its <strong>query</strong>. Each source, including “Lily”, makes a list to match against that query, its <strong>key</strong>. Both come from the normalized lists. Pair up their numbers, multiply matching entries, add the products and scale the sum. This gives the match score in the table.</p>
+<p>Discard forbidden matches. Give a larger share to a higher match. The shares add up to 100%. We call them <strong>attention weights</strong>. At first the allowed scores are all close to zero, so each allowed source gets about a third. The head adds the contributions together, one feature at a time, to make a four-number mix.</p>
+<p>Why have two heads? Each has its own way to match sources and prepare messages. One can give nearly all its attention to a name while the other brings in more information from the rest of the beginning. Later calculations can use both messages.</p>
+<details><summary>Optional preview of both heads after practice</summary>
+<p>In the preview, after 121 updates, keep the reader at “a”. Head 1 takes <b>76.19%</b> of its message from “Lily”. Head 2 gives her <b>99.98%</b> of the share in a different message. Those percentages tell us how much information each head takes from the name. To find the probability of writing “Lily”, we’d need the <a href="#prediction">output scores</a>.</p>
+<p>Select the preview above and switch heads. Look at the first value number for “Lily” as well as the share. That number even changes sign. The preview uses the same two lines after the practice described in <a href="#learn">one update</a>.</p></details>
 <details><summary>Optional arithmetic for one query and key</summary>
 <p>Here are the untrained first head’s four pairs of numbers for “a” reading “Lily”. Each product is one small vote for or against the match.</p>
 <table id="dot" class="tight"></table>
@@ -388,8 +403,8 @@ z = token + seat      <span class="comment"># (2, 4, 8)</span></code></pre>
 <table id="residual" class="tight"></table>
 <figcaption>Actual numbers before training. The two columns start identically. Where do they first differ?</figcaption>
 </figure>
-<p>Two things happen inside this block. First, it runs two attention heads in parallel. Each head has its own way to make queries, keys and values. The block joins their two four-number mixes and uses a learned transformation to turn the result into an eight-number message. Adding the message gives “a” a slightly different list in each story.</p>
-<p>Second, a small <strong>feed-forward network</strong> works on each position separately. It expands the eight numbers to 32, passes them through a curved function that can respond differently to different combinations, then returns eight numbers. These too are added as a change. The same network runs at every position. Only attention reads other positions.</p>
+<p>Compare the two columns at “a”. They first diverge on the attention change. Although “a” starts with identical numbers in both rows, the two heads can bring different messages from “Lily” and “Tom”. Adding the message preserves a path for the starting numbers.</p>
+<p>Now the name and the word have reached the same position. A <strong>feed-forward network</strong> can combine this information locally. It expands the eight numbers to 32, passes them through a curved function that can respond differently to different combinations, then returns eight numbers. The second shortcut adds that change. The same network runs at every position. Only attention reads other positions.</p>
 <p>Before each calculation, <strong>normalization</strong> recenters the numbers within one list and adjusts their spread. This gives the calculation a more consistent scale even when the shortcut has accumulated many changes. The original list still travels along the shortcut.</p>
 <pre><code><span class="comment"># Inside one block in model.py</span>
 x = x + self.attention(self.norm1(x))
@@ -397,6 +412,7 @@ x = x + self.mlp(self.norm2(x))</code></pre>
 <p>Here <code>x</code> stands for lists of features inside the block. The two plus signs are the shortcuts. <code>mlp</code> is the feed-forward network. Both lines leave the shape at <code>(2, 4, 8)</code>.</p>
 <p>Our toy model needs only one block. A deeper Transformer stacks more. In the next block, a word can read a list that <em>already carries context</em>. For instance, after “red ball”, a later “it” could read information about the color from the list at “ball”. Different blocks learn their own calculations. Repeating the block structure gives the model several chances to combine clues.</p>
 <figure id="hiddenQuiz" class="quiz"></figure>
+<p>Try explaining your answer to a classmate. Which operation can first make the two copies of “a” different? Why would a feed-forward calculation on identical starting lists miss the name?</p>
 </section>
 <section id="prediction" data-short="Grading a prediction">
 <h2>How much chance went to “red”?</h2>
@@ -430,7 +446,7 @@ x = x + self.mlp(self.norm2(x))</code></pre>
 <p>For “red”, 12.94% gives a loss of about 2.045. We do the same for the other seven questions in the <a href="#batch">two-row example</a>, then average all eight penalties. The Lily color question contributes about 2.045 divided by 8, or 0.256, to the mean. The resulting <strong>cross-entropy loss</strong> is 2.0664 nats per token. That calculation from input through prediction and grading is the forward pass. None of the model’s parameters has changed yet.</p>
 <details><summary>Check the mean using the eight actual targets</summary><table id="losses"></table><p>Read the probability at the target ID in each of the eight score lists after softmax. Take a penalty for each answer before averaging. Averaging the probabilities first would hide some very confident mistakes.</p></details>
 <h3>Why leave room for another answer?</h3>
-<p>Try a separate thought experiment on paper. Suppose ten lines all begin “Lily saw a”. Seven continue with “red” and three with “blue”. Move some probability from “blue” to “red”. Which penalties go up?</p>
+<p>Try a separate thought experiment on paper. Suppose ten lines all begin “Lily saw a”. Seven continue with “red” and three with “blue”.</p>
 <figure class="quiz" id="conflict"></figure>
 <details><summary>Worked example with ten lines</summary>
 <p>The seven “red” penalties fall and the three “blue” penalties rise. Assigning almost no chance to “blue” makes each of those three very costly. If these are the only two possible answers, a 70% and 30% split gives the smallest average penalty. The text can teach uncertainty through repeated beginnings with different endings.</p>
@@ -438,9 +454,18 @@ x = x + self.mlp(self.norm2(x))</code></pre>
 </section>
 <section id="learn" data-short="One update">
 <h2>Which number should change?</h2>
-<p>The <a href="#grade">mean loss</a> on our eight questions is 2.0664. This number tells us how the whole batch went. It doesn’t tell us what to edit. Imagine nudging just one number in the embedding for “red” slightly upward. Would the loss rise or fall? And by how much?</p>
-<p>For each parameter, the local rate of change of loss with respect to that number is its <strong>gradient</strong>. A positive gradient says a tiny increase would push loss up, holding the other parameters still. To go downhill, try moving the parameter the other way.</p>
-<p>It would take a long time to rerun a large network separately for every parameter. <strong>Backpropagation</strong> works through the operations in reverse. Starting at loss, it calculates how sensitive the loss is to each score, then uses those sensitivities to work back to earlier numbers. When a parameter contributed in several places, those contributions add together.</p>
+<p>The <a href="#grade">mean loss</a> on our eight questions is 2.0664. What if we could change one score in just one of those questions?</p>
+<figure>
+<p class="question">Imagine raising the score for “red” after “Lily saw a” by 0.01.</p>
+<p>Keep every other raw score fixed. Softmax will share out the chances again for Lily’s question. Before checking, predict the effect on the penalty for “red” here and the penalty for “blue” in Tom’s question.</p>
+<div id="nudgeQuiz" class="quiz"></div>
+<div class="line"><button id="nudgeToggle">Calculate the effect</button></div>
+<div id="nudgeResult" hidden><table class="tight" id="nudgeTable"></table><p id="nudgeExplain" class="reply"></p></div>
+<figcaption>This is a calculation using the initial scores. No network parameter changes in this experiment.</figcaption>
+</figure>
+<p>A score is temporary. The next forward pass will calculate it again from scratch. For an improvement to last, we need to edit the parameters that <em>produce</em> that score. Those same numbers also helped answer seven other questions.</p>
+<p>Consider the first number in the embedding for “red”. If we nudge it upward, which way will the average loss move? The <strong>gradient</strong> for that number tells us the rate and direction of the change nearby. A positive gradient means a tiny increase would raise the loss, holding the other parameters fixed. That makes a small decrease the promising direction.</p>
+<p>It would take a long time to rerun a large network separately for every parameter. <strong>Backpropagation</strong> works through the operations in reverse. Starting at loss, it calculates how sensitive the loss is to each score, then uses those sensitivities to work back to earlier numbers. It adds up the contributions from every use of a shared parameter, including uses in other questions.</p>
 <figure>
 <p class="question">At which step does the embedding actually change?</p>
 <ol id="traceSteps">
@@ -453,16 +478,17 @@ x = x + self.mlp(self.norm2(x))</code></pre>
 <div class="reply" id="traceRead" aria-live="polite"></div>
 <figcaption>Follow one parameter from the CPU notebook. Each click advances one operation. The model uses the same embedding table for input and output, so feedback can reach it by both paths.</figcaption>
 </figure>
-<details id="gradientInfo"><summary>Check the gradient and the edit</summary>
-<p>The gradient here is about +0.00221. Computing it leaves the first feature at 0.03516. A separate algorithm called the <strong>optimizer</strong> uses the gradients to edit the parameters. Our optimizer, AdamW, accounts for the size and recent history of gradients. On this first step it moves that feature down to 0.01516.</p>
-<p>The <strong>learning rate</strong> sets the scale of those edits. With exactly the same first gradients, cutting this toy rate from 0.02 to 0.01 would roughly halve the change to that feature. A rate that is too small can waste time. A rate that is too large can carry us past useful settings and make practice unstable.</p>
-</details>
+<h3>How big should an edit be?</h3>
+<p>Computing a gradient leaves the parameter alone. A separate algorithm, the <strong>optimizer</strong>, decides how far to move it. The <strong>learning rate</strong> sets the scale of the optimizer’s edits. A very small rate can waste time. An overly large one can carry the network past useful settings and make practice unstable.</p>
+<p>Our optimizer, AdamW, compares each gradient with the typical size of the gradients it has seen for that number. On the first step it has only one observation. For the feature we tracked, it divides +0.00221 by approximately 0.00221. That gives almost +1. The positive sign favors a decrease, and the learning rate of 0.02 sets its size.</p>
+<p>So the first number falls from 0.03516 to about 0.01516. Using 0.01 as the learning rate on that same first step would roughly halve the change. On later steps AdamW also uses the history of earlier gradients.</p>
 <h3>Did both color predictions improve?</h3>
 <p>All eight questions contribute to one update of the shared parameters. Check the two color predictions before deciding whether every answer benefited.</p>
 <table class="tight" id="comparison"><caption>CPU measurements on the same batch</caption></table>
 <figure id="shared" class="quiz"></figure>
-<details><summary>How to read the change</summary>
-<p>The chance of “red” after “Lily saw a” rises. The chance of “blue” after “Tom saw a” falls. The targets come from different words in our two lines, but they push on the same parameters. Other improvements more than offset the setback for Tom. The average loss falls even though one question gets harder.</p>
+<p>Increasing just one temporary score in the thought experiment left Tom’s question untouched. This time the model edits parameters that both questions use. The update can help with one while hurting the other. AdamW gets feedback about the average. It has no rule requiring each individual answer to improve.</p>
+<details><summary>What happened to Tom’s answer?</summary>
+<p>The chance of “red” for Lily rose, but “blue” for Tom fell from 12.63% to 11.77%. Other improvements more than offset the setback for Tom.</p>
 <p>We changed many parameters together. We can’t give the one tracked number all the credit. “a” still leads after “Lily saw a”, so even the winning guess can stay put while the underlying chances change.</p></details>
 <h3>One complete step in PyTorch</h3>
 <p>This is the same work in five calls. Read the left side as the name of a result. The optimizer already knows which parameters belong to the network.</p>
@@ -526,7 +552,7 @@ optimizer.step()</code></pre>
 <h2>How much work is one update?</h2>
 <p>The toy batch had eight predictions. For Medium, we read 64 rows of 256 tokens each. The first row might begin partway through a story. A row may also cross an end marker. We still shift the targets by exactly one token. The 64 rows now provide <strong>16,384 predictions per update</strong>.
 </p><p>The program takes 16,385 consecutive IDs. It shifts the answers first, then folds each list into 64 rows of 256. The extra ID supplies the last answer. A row’s final target can be the next row’s first input. Attention still stays inside each row.</p>
-<p><strong>Batch size</strong> here means the number of rows contributing to one update. <strong>Context length</strong> is the most positions a row can hold. To see why these choices differ, change one at a time. Can you double the work in tokens while keeping each reader’s reach unchanged?</p>
+<p><strong>Batch size</strong> here means the number of rows contributing to one update. <strong>Context length</strong> is the most positions a row can hold. To see why these choices differ, change one at a time. Can you double the number of targets per update while keeping each reader’s reach unchanged?</p>
 <figure>
 <label for="plan">Change from the main run</label>
 <div class="line"><select id="plan"><option value="base">Original settings</option><option value="rows">Twice as many rows</option><option value="length">Twice the context length</option><option value="steps">Twice as many updates</option></select></div>
@@ -624,6 +650,7 @@ optimizer.step()</code></pre>
 <p>To train, compute the loss against the actual line, send feedback backward and make an optimizer step. To write, choose a token using the current scores and put it in the context. The learned numbers stay put. If the model chooses “blue”, the next question is about “Tom saw a blue”, even though our line ended differently.</p>
 </details>
 <p>Think back to your first guess for Lily. One line gave us exactly one observed answer. The ten imaginary lines gave the same beginning different endings. A model that assigns all its chance to a single ending pays for that choice every time a different one occurs. Grading each next token and updating shared numbers lets ordinary text teach the model how much room to leave for alternatives.</p>
+<p>Our two-line model confidently expected “blue” after “Tom saw a”. The harder test for the larger models was whether the numbers they learned also helped them predict words in stories we kept out of practice.</p>
 </section>
 </main>
 <footer>
@@ -682,7 +709,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('chapters').hid
 let current=-1;
 const stages=['input','input','input','lookup','attention','block','scores','train','write','train','train','train','train'];
 let highlight='';
-const labels={input:'Token IDs',lookup:'Token + position',attention:'Attention',block:'Refinement',scores:'Scores',chances:'Probabilities',train:'Training',write:'Writing'};
+const labels={input:'Token IDs',lookup:'Token + position',attention:'Attention',block:'Feed-forward',scores:'Scores',chances:'Probabilities',train:'Training',write:'Writing'};
 const atMap=()=>el('map').getBoundingClientRect().top<110&&el('map').getBoundingClientRect().bottom>150;
 on('mapLink',()=>{
  if(!atMap()){
@@ -758,17 +785,21 @@ pieces('realLine',lab.story);['toy','exitVocab'].forEach(id=>pieces(id,words.map
 const th=['Row',0,1,2,3];
 table('taps',th,lab.x.map((row,r)=>line([r,...row.map((i,c)=>'<button data-row="'+r+'" data-col="'+c+'" aria-label="Row '+r+', position '+c+', '+words[i]+', ID '+i+'">'+words[i]+'<span class="n">'+i+'</span></button>')])),'Input x, with positions across the top');
 table('targetGrid',th,lab.y.map((row,r)=>line([r,...row.map(i=>words[i]+'<br>'+i)])),'Target y, with positions across the top');
+let chosenCell=null;
 function readCell(r,c){
+ chosenCell=[r,c];
  many('#taps button').forEach(b=>setPressed(b,+b.dataset.row===r&&+b.dataset.col===c));
  many('#targetGrid td').forEach((cell,i)=>cell.classList.toggle('key',i===4*r+c));
  const target=lab.y[r][c];
  const hint=r===1&&c===2?'You found [1, 2]. ':r!==1?'Row 1 starts with Tom. ':'Position 2 is the third entry. ';
- note('cellRead',hint+'Here the model reads “'+prefix(r,c)+'” and should predict “'+words[target]+'” (ID '+target+').');
+ const answer=el('targetGrid').hidden?' Which word should come next?':' The next word is “'+words[target]+'” (ID '+target+'), the target at this address.';
+ note('cellRead',hint+'Here the model reads “'+prefix(r,c)+'”.'+answer);
 }
 many('#taps button').forEach(b=>b.onclick=()=>readCell(+b.dataset.row,+b.dataset.col));
 on('targets',()=>{
  el('targetGrid').hidden=!el('targetGrid').hidden;
  el('targets').textContent=el('targetGrid').hidden?'Show the target table':'Hide the target table';
+ if(chosenCell)readCell(...chosenCell);
  if(!el('targetGrid').hidden)animate(el('targetGrid'),'moving');
 });
 quiz('count','Add a third five-word story. What is the shape of the input table?',['(3, 5)','(3, 4)','(4, 3)'],1,[
@@ -788,7 +819,7 @@ watch('lookRow',lookup);watch('lookPos',lookup);lookup();
 quiz('boundary','At “saw”, which words can the model read?',['Lily','Lily saw','Lily saw a'],1,[
  'Include the current word. It is the answer after that word that must stay hidden.',
  '“saw” predicts “a”. The reader can use both words through “saw”, but has to stop there.',
- 'The third word is the answer for this reader. Stop one word sooner.'],ok=>{if(ok)el('maskReveal').open=true});
+ 'The third word is the answer for this reader. Stop one word sooner.'],()=>{el('maskReveal').open=true});
 let reader=1,leaking=false,blue=false,compared=false;
 function mask(){
  const story=['Lily','saw','a',blue?'blue':'red'];
@@ -803,20 +834,36 @@ function mask(){
  animate(el('perturb'));
 }
 mask();on('permit',()=>{leaking=!leaking;compared=false;blue=false;mask();animate(el('mask'),'moving')});on('swap',()=>{blue=!blue;compared=true;mask()});
+let contributions=false;
 function blend(){
  const state=lab[el('attWhen').value],h=+el('attHead').value;
+ const initial=state===lab.before&&h===0;
  const w=state.weights[h][2],v=state.v[h].map(s=>s[0]);
- table('blend',['Source','Match','Share','Value','Sent'],w.map((p,i)=>
-   line([word(0,i),i===3?'Hidden':num(state.scores[h][2][i],5),p>0&&p<.0001?'&lt;0.01%':pct(p,2),num(v[i],5),num(v[i]*p,5)],i===3?'':'')
+ const show=contributions||!initial;
+ el('contribution').hidden=!initial;
+ el('sentToggle').hidden=!initial;
+ el('sentToggle').textContent=show?'Hide the amounts sent':'Show the amounts sent';
+ table('blend',['Source','Match','Share','Value',...(show?['Sent']:[])],w.map((p,i)=>
+   line([word(0,i),i===3?'Hidden':num(state.scores[h][2][i],5),p>0&&p<.0001?'&lt;0.01%':pct(p,2),num(v[i],5),...(show?[num(v[i]*p,5)]:[])])
  ));
  many('#blend tbody tr').forEach((r,i)=>{r.cells[2].className='data';r.cells[2].style.setProperty('--v',pct(w[i]))});
- note('mixResult','The four contributions add to '+num(state.mix[h][2][0],5)+' before rounding. “Red” gets 0% because it lies to the right of “a”.');
+ const sum='The first numbers sent add to '+num(state.mix[h][2][0],5)+' before rounding.';
+ const extra=initial?' The share at “a” is positive, but its first value number is negative, so it pulls the sum down.':' Each head computes its own shares and values.';
+ note('mixResult',show?sum+extra:'');
  animate(el('blend'),'moving');
 }
-function startHead(){el('attWhen').value='before';el('attHead').value='0';blend()}
+function askContribution(){
+ quiz('contribution','Which source pulls the sum down for this feature?',['Lily','saw','a','red'],2,[
+ 'Multiply Lily’s positive first number by her positive share. The result adds to the sum. Look for a negative value.',
+ 'The match can be negative while the share is positive. For the amount sent, multiply Share by Value.',
+ '“a” sends part of its own negative value. Each source’s share applies to all four numbers in its value.',
+ 'The mask leaves “red” with zero share. A forbidden position can add nothing and subtract nothing.'],ok=>{if(ok){contributions=true;blend()}});
+}
+function startHead(){el('attWhen').value='before';el('attHead').value='0';contributions=false;askContribution();blend()}
+on('sentToggle',()=>{contributions=!contributions;if(!contributions)askContribution();blend()});
 on('blendReset',()=>{startHead();el('blendStart').scrollIntoView()});
-document.querySelector('a[href="#blendStart"]').onclick=startHead;
-watch('attHead',blend);watch('attWhen',blend);blend();
+document.querySelector('a[href="#blendStart"]').onclick=()=>{startHead();contributions=true;blend()};
+watch('attHead',blend);watch('attWhen',blend);startHead();
 table('dot',['Entry','Query','Key','Product'],A.q[0][2].map((v,i)=>line([i,num(v,5),num(A.k[0][0][i],5),num(v*A.k[0][0][i],6)])));
 el('feature').innerHTML=each(8,i=>'<option>'+i+'</option>');
 function residual(){
@@ -858,6 +905,32 @@ quiz('shared','Which color prediction became less likely even as mean loss fell?
  'Lily’s answer went from 12.94% to 14.04%. Check the second line.',
  'The story supplies “blue” for Tom, but the joint edit reduced its chance from 12.63% to 11.77%.',
  'A lower average can hide a setback. Scan for a row whose answer received less probability.']);
+function showNudge(show){
+ el('nudgeResult').hidden=!show;
+ el('nudgeToggle').textContent=show?'Restore the original score':'Calculate the effect';
+ if(show)animate(el('nudgeResult'),'moving');
+}
+function askNudge(){
+ quiz('nudgeQuiz','Whose penalty would fall?',['Lily’s alone','Both','Neither'],0,[
+ 'The other seven questions keep their own scores. Only the chances in this single prediction change.',
+ 'Every position has its own list of scores. Tom’s list stays exactly the same in this calculation.',
+ 'Softmax gives “red” a larger share after its score rises. Look at the answer the story provides for Lily.'],ok=>{if(ok)showNudge(true)});
+}
+const oldScore=A.logits[0][2][4];
+const adjusted=A.logits[0][2].map((s,i)=>Math.exp(s+(i===4 ? .01 : 0)));
+const raised=adjusted[4]/adjusted.reduce((total,v)=>total+v,0);
+const previous=A.prob[0][2][4];
+const updatedMean=A.loss+(Math.log(previous)-Math.log(raised))/8;
+const tomPenalty=-Math.log(A.prob[1][2][5]);
+table('nudgeTable',['Quantity','Before','One score +0.01'],[
+ line(['Score for “red”',num(oldScore,5),num(oldScore+.01,5)]),
+ line(['Chance of “red”',pct(previous),pct(raised)]),
+ line(['Lily’s penalty',num(-Math.log(previous),3),num(-Math.log(raised),3)]),
+ line(['Tom’s penalty',num(tomPenalty,3),num(tomPenalty,3)]),
+ line(['Mean loss',num(A.loss,4),num(updatedMean,4)])],'Calculated effect of changing one temporary score');
+el('nudgeExplain').textContent='Lily’s penalty falls by about 0.009. Only one of eight penalties changed, so the mean falls by about 0.009 divided by 8. Tom’s list of scores stayed the same.';
+on('nudgeToggle',()=>{const show=el('nudgeResult').hidden;if(!show)askNudge();showNudge(show)});
+askNudge();
 let stage=0,tasks=[];
 const traceActions=['Run the forward pass','Send feedback backward','Apply the optimizer step','Predict again','Replay from the start'];
 const traceMessages=[
@@ -882,7 +955,7 @@ function trace(to){
  const order=stage===2?[3,2,1,0]:stage===3||stage===0?[0]:[0,1,2,3];
  const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:248;
  order.forEach((i,n)=>tasks.push(setTimeout(()=>{rows[i].classList.add('live');if(n<order.length-1)rows[i].classList.add('visit')},n*delay)));
- if(stage===0)el('gradientInfo').open=false;el('traceNext').textContent=traceActions[stage];note('traceRead',traceMessages[stage]);
+ el('traceNext').textContent=traceActions[stage];note('traceRead',traceMessages[stage]);
 }
 on('traceNext',()=>trace((stage+1)%5));on('traceReset',()=>trace(0));trace(0);
 quiz('backQuiz','We run through loss.backward() and stop. If we predict again on this batch, what should we see?',['A smaller loss','The same predictions','A new target'],1,[

@@ -13,7 +13,8 @@ from generate import load, sample
 
 @lru_cache(maxsize=1)
 def model_at(name, step):
-    return load(args.root / name / f"{step}.pt")
+    folder = Path("extended") if step == 65536 else args.root
+    return load(folder / name / f"{step}.pt")
 
 
 class Lab(BaseHTTPRequestHandler):

@@ -2,17 +2,23 @@
 
 A two-hour, beginner-friendly class on pretraining a language model. Three decoder-only Transformers read **268,435,456 TinyStories tokens apiece**. Everything in the lesson is built around one question. How can predicting the next piece of a sentence teach a model to write a story?
 
-**[Get the classroom release](https://github.com/dewansa/tiny-llm/releases/tag/v1.0.0)**. Download **Classroom.zip** for CPU inference and the notebook, or download the self-contained HTML files for a projector. Unzip before opening. No account or server is needed for the saved demonstrations. The source-only checkout can regenerate the HTML and run the tensor lab. Live inference needs the release weights.
+**Start with [Beginner.html](https://github.com/dewansa/tiny-llm/releases/download/v1.1.0/Beginner.html)**. Save the file, then open it in a browser. This illustrated, self-contained reading lesson starts with one prediction and a map of the whole network. Its exercises use the same measured values as the notebook. No installation, instructor or internet connection is needed after download.
+
+**[Get the classroom release](https://github.com/dewansa/tiny-llm/releases/tag/v1.1.0)**. Download **Classroom.zip** for CPU inference and the notebook, or download the self-contained HTML files for a projector. Unzip before opening. No account or server is needed for the saved demonstrations. The source-only checkout can regenerate the HTML and run the tensor lab. Live inference needs the release weights.
 
 | Start here | Contents |
 |---|---|
+| Beginner.html | Main student tutorial with interactive examples and self-checks |
+| Live-route.html | Two-hour plan for presenting the tutorial |
+| Teaching-brief.md | Learning goals and criteria for reviewing the lesson |
+| Followup.html | Results from longer runs and alternative architectures |
 | Guide.html | Instructor script, timing, rehearsal and demo prompts |
-| Lesson.html | 41 slides with animated diagrams, speaker notes and measured results |
+| Lesson.html | 47 slides with animated diagrams, speaker notes and measured results |
 | Playground.html | Checkpoint rewind, temperature, blind vote, attention and memory |
 | Worksheet.html | Printable predictions, diagnostic questions and exit ticket |
 | Report.html | Results, costs, benchmark methods and limitations |
 | Tensor lab.ipynb and tensor_lab.py | Executed notebook and matching copyable Python cells |
-| measurements/ | CSVs, logs and separate CPU fallback results |
+| measurements/ | CSVs, checksums and separate CPU fallback results |
 | runs/ | GPU recipe, tokenizer, measurements, samples and selected inference snapshots |
 
 ## Run locally
@@ -51,7 +57,7 @@ python study.py --profile gpu --data gpu_data --out reproduced --steps 16384 --p
 python evaluate.py --root reproduced --output reproduced-results.json
 ```
 
-Fresh runs write all eight snapshots per size. The distributed release includes eight Small, six Medium and two Large checkpoints. The pilot screen is completed before training starts. A single failed pilot should be investigated before continuing. Use a fresh output directory for every recipe. The training loop rejects token budgets larger than the available stream. The release does not include optimizer state for resuming a run.
+Fresh runs write all eight snapshots per size. The kit includes eight Small, six Medium and two Large checkpoints from the initial study, plus one extended checkpoint per size. The pilot screen is completed before training starts. A single failed pilot should be investigated before continuing. Use a fresh output directory for every recipe. The training loop rejects token budgets larger than the available stream. The release does not include optimizer state for resuming a run.
 
 Optional studies write their own JSON files in the current directory, replacing files of the same names. Run them in a separate copy to retain the original results.
 
@@ -85,3 +91,5 @@ With the original measurements, `python build.py` regenerates the HTML lesson, p
 ### Follow-up experiment
 
 `python extend.py small` (or `medium`, `large`) expects the release checkpoint and the original GPU data from the pinned command above. It reloads the FP16 weights with a **fresh** AdamW state, warms up to 0.0003 and adds 49,152 updates. This finishes the unread part of the original stream, then shuffles complete blocks on repeated passes. The final count is 1,073,741,824 token presentations per model, including the original run. Compare the first 32,768 familiar positions with the fixed validation positions to spot widening gaps. The first study and its 268M-token charts are frozen separately.
+
+The expanded release adds **Followup.html**, six bonus slides, 10 architecture trials and three extended checkpoints. Run `python generate.py extended/medium/65536.pt "Lily found a box"` for an example. Version 1.0.0 includes CPU inference for the first GPU study. Use the new generate.py when continuing on CUDA. Regenerate the expanded deck using `python supplement.py` after building the first study, then regenerate the reports using `python report.py` and `python followup_report.py`. Raw trace JSON and weights are included in the complete Classroom.zip. The source archive omits the binary weights. The reading tutorial contains its own saved values. It remains unchanged when regenerating the optional slides and playground.
