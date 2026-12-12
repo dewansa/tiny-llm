@@ -17,7 +17,8 @@
   header p { max-width: 40rem; }
   a { color: #07565a; text-underline-offset: .18em; }
   a:focus-visible { outline: 3px solid #b44b15; outline-offset: 4px; }
-  .start { display: inline-block; margin-top: 1.25rem; padding: .45rem .8rem; border-radius: .3rem; background: #ffd992; color: #122c31; font-weight: 650; }
+  nav { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+  .start { display: inline-block; padding: .45rem .8rem; border-radius: .3rem; background: #ffd992; color: #122c31; font-weight: 650; }
   main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding-block: 2rem; }
   section { background: #fffcf4; border: 1px solid #c3c9bc; border-radius: .6rem; padding: clamp(1rem, 3vw, 1.6rem); }
   ul { display: grid; gap: .75rem; padding-inline-start: 1.25rem; margin: 0; }
@@ -33,7 +34,11 @@
   <div class="wrap">
     <h1>One Word Ahead</h1>
     <p>A two-hour class on how Transformers learn to write stories, with interactive examples and results from training on TinyStories.</p>
-    <a class="start" href="Beginner.html">Start the beginner tutorial</a>
+    <nav aria-label="Beginner lessons">
+      <a class="start" href="Beginner.html">Start the beginner tutorial</a>
+      <a class="start" href="Beginner-Programming.html">Programming track</a>
+      <a class="start" href="Beginner-Math.html">Math track</a>
+    </nav>
   </div>
 </header>
 <main class="wrap">
