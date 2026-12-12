@@ -1,0 +1,233 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>One word ahead · Math</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#122e37;font:clamp(17px,1.55vw,30px)/1.46 system-ui;--accent:#804229}
+main{width:min(92%,1600px);margin:auto}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:.6em;flex-wrap:wrap}
+header,footer{padding:1em 0;font-size:.76em}header{border-bottom:1px solid #bac4bd}strong,label{color:var(--accent);font-weight:750}
+button,select,a{color:inherit;font:inherit;cursor:pointer}button,select{border:1px solid #98aba8;border-radius:.45em;background:transparent;padding:.4em .75em}select{max-width:45vw}button:hover,button.on,#next{background:#f5c969;color:#112f37}
+section{display:grid;grid-template-columns:1fr 1.14fr;gap:4%;align-items:center;min-height:67vh;padding:1.5em 0}
+h1{font:normal clamp(36px,4vw,80px)/1.04 Georgia;letter-spacing:-.035em;margin:.32em 0}
+label,small{font: bold .72em/1.4 monospace;letter-spacing:.06em;text-transform:uppercase}
+aside{background:#102f39;border-radius:1em;color:#effaf3;padding:1.5em;min-width:0;box-shadow:0 8px 0 #12303914}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font: .91em/1.65 monospace;color:#c0f5df;margin:.6em 0}
+details{border-top:2px solid var(--accent);padding-top:.7em;font-size:.9em}summary{cursor:pointer;font-weight:650}
+aside small{color:#f5c969}aside button{font-size:.8em;margin:.2em}input{width:100%;accent-color:#f5c969}
+.grid{display:grid;gap:5px;margin:.6em 0}.cell{text-align:center;background:#24505b;padding:.45em 0;font:1em monospace;border-radius:.25em}.hot{color:#102f39;background:#83e0bd}
+.bar{background:#83e0bd;height:.6em;margin:.2em 0 .65em;border-radius:4px}
+footer{border-top:1px solid #bac4bd}#progress{background:var(--accent);height:5px}
+@media(max-width:850px){section{display:block}aside{margin-top:1em}select{max-width:80vw}}
+
+@media(min-width:851px){
+ section:has(article details[open]){padding:.5em 0}
+ article details[open] p{margin:.4em 0}
+ section:has(article details[open]) h1{font-size:3.1vw}
+ section:has(article details[open]) #credit{margin-top:.5em}
+ header,footer{padding:.8em 0}
+ main{width:95%}section{grid-template-columns:15% 36% 45%;gap:2%;padding:1em 0}
+ h1{font-size:3.35vw}aside{padding:1.15em}pre{font-size:.84em}
+}
+#map{font-size:.78em;border-left:2px solid #b7cac4}
+#map div{padding:.36em .55em;margin:.1em 0;position:relative;color:#476264}
+#map .active{background:var(--accent);color:white;border-radius:0 .4em .4em 0;font-weight:650}
+#map span{font: .8em monospace;margin-right:.5em}
+#map .block{padding-left:1.1em}
+#credit{font-size:.74em;margin-top:1em;color:var(--accent)}
+#credit a{text-underline-offset:.19em}
+#credit a:hover{color:#142d36}
+.flow{display:grid;grid-template-columns:40% auto;gap:.35em 0;margin-top:.8em;font-size:.9em}
+.flow b{color:#99e1c1}
+.syntax{font:italic bold .76em Georgia;color:#ffcc67;padding:0 .4em}
+.formula{font:1.6em Georgia;margin:.6em 0}
+.tiles{display:flex;gap:.25em;margin:.7em 0;flex-wrap:wrap}
+.tiles span,.piece{background:#31525a;border-radius:.3em;padding:.35em .5em}
+.tiles .gold,.gold{background:#f7cb74;color:#162e35}
+.tiles .mint,.mint{background:#91e6c8;color:#102e35}
+.tiles .lilac,.lilac{background:#c1c3ff;color:#162e35}
+.stage{position:relative;height:9.2em;margin:.65em 0;font:1em monospace}
+.piece{position:absolute;transition:transform .65s ease,background .4s;min-width:2.8em;text-align:center}
+@media(prefers-reduced-motion:reduce){.piece{transition:none}}
+@media(max-width:850px){#map{display:flex;flex-wrap:wrap;border:none;margin-bottom:1em}#map div:not(.active){display:none}#map .active{border-radius:.35em}#map div{padding:.25em .6em}aside{padding:1em}.stage{font-size:3.6vw}pre{font-size:.78em}}
+</style>
+<div id=progress></div><main><header><strong>ONE WORD AHEAD　 /　 Math</strong><select aria-label="Jump to slide"></select></header>
+<section><div id="map" aria-label="Training map"></div><article><label></label><h1></h1><p id=body></p><details><summary></summary><p id=answer></p></details><div id="credit"></div></article><aside></aside></section>
+<footer><nav><button id=prev aria-label=Previous>←</button><b id=count></b><button id=next>Next →</button></nav>
+<a download="train_tiny.py" id=file>Download CPU lab ↓</a>
+<a href="https://github.com/dewansa/tiny-llm/tree/20e64f8523a320b9246d3461e238315ab6988dc6">Project source</a>
+<a href="https://dewansa.github.io/tiny-llm/Report.html">Report</a>
+<a href="https://dewansa.github.io/tiny-llm/Followup.html">Follow-up</a></footer></main>
+<script>
+const slides=[["What is a good prediction worth?", "Mia hid a red ball. The ball was \u2026 Call everything we\u2019ve seen the prefix. Compare two models on the observed next token. Read the formula as \u201cthe probability of red, given this prefix.\u201d", "@prob", "Why count bits?", "An ideal code spends fewer bits on likely events. Doubling the assigned probability saves one bit. Training uses natural logs, so one bit costs ln 2 \u2248 0.693 nats."], ["Follow one prediction through the network", "A token is one piece of text. Follow \u201cwas\u201d through the model. The network must bring the earlier color into its final prediction. Loss measures the penalty for giving \u201cred\u201d too little probability.", "@overview", "What changes when we train?", "Backward computes how each weight affects the loss. The optimizer adjusts the weights. At generation time we leave them fixed and feed a sampled token back into the input."], ["Factor a story into bets", "The bar \u2223 means \u201cgiven\u201d. Fix a starting marker. By the definition of conditional probability, a joint probability is a product of successive conditional probabilities. Include an end marker to score termination.", "P(a,b,c)\n = P(a) P(b \u2223 a) P(c \u2223 a,b)\n = .5 \u00d7 .4 \u00d7 .1 = .02\n\n\u2212ln .02 = .693 + .916 + 2.303", "Where does approximation enter?", "The chain rule is exact. A finite network approximates the conditionals and a context window discards older history."], ["Estimate the expected cost", "Pretraining uses the observed continuation as a label. Average its negative log probability over N positions. Minimizing this average maximizes the product of assigned probabilities for those fixed examples.", "L = \u2212\u03a3\u1d62 ln p\u1d62(y\u1d62) / N\n\nperplexity = exp(L)\n           = 1 / geometric mean p\u1d62(y\u1d62)\n\n(.8, .2) \u2192 \u221a.16 = .4 \u2192 2.5", "Does perplexity count mistakes?", "It measures effective uncertainty. A uniform bet over k options has perplexity k. Compare on the same tokenization and text."], ["Construct the empirical average", "A tensor is an array indexed by several axes. For B rows and T predictions per row we have N = BT terms. Sliding the labels by one creates all the conditionals from one stream.", "@shift", "Are adjacent terms independent?", "No. Their prefixes overlap. The average still makes sense, but random window splits could place near copies in validation. Split documents first."], ["Turn scores into probabilities", "Softmax converts real scores (logits) to probabilities. Exponentiation makes every weight positive. Dividing by their sum gives a probability distribution. Increase the target score by ln 2 to double its odds against any fixed competitor.", "@loss", "Why subtract the largest score before exponentiating?", "A shared shift cancels between numerator and denominator. The largest exponent becomes zero, preventing overflow."], ["Differentiate one wrong answer", "For target y the loss is log of the sum of exponentials minus the target score. Differentiate the log by dividing the derivative of its argument by that argument.", "\u2113 = ln \u03a3\u2c7c exp(z\u2c7c) \u2212 z\u1d67\n\u2202\u2113/\u2202z\u1d62 = p\u1d62 \u2212 \ud835\udfd9[i = y]\n\np        .50    .30    .20\ntarget     0      1      0\ngrad     .50   \u2212.70    .20", "Why do the derivatives sum to zero?", "Both distributions sum to one. Moving every logit together cannot change the loss. For a mean over N rows divide each derivative by N."], ["Turn an index into a trainable row", "How can a derivative change what a word means to the model? Give each token a row of C parameters in a table E. Multiplying by a one-hot vector selects exactly that row.", "@lookup", "What if the same ID appears twice?", "Both lookup paths contribute to the same parameter row. Gradients add by the chain rule. The output classifier will also use this table."], ["Build a learned similarity", "The row for \u201cwas\u201d needs information from \u201cred\u201d. For T rows of C features, each head forms queries (requests), keys (addresses) and values (content) of width d. Query i compares with key j. Suppress biases here for clarity.", "Q = X Wq       Wq \u2208 \u211d\u1d9c\u02e3\u1d48\nK = X Wk       Vh = X Wv\nS = Q K\u1d40 / \u221ad       [T,T]\n\nq = (1,2)   k = (2,1)\ns = 4 / \u221a2 \u2248 2.83", "Why divide by \u221ad?", "For independent centered unit-variance components, the dot product has variance d. Scaling keeps typical scores from saturating softmax at initialization."], ["What does the dot product select?", "Hold the keys fixed and rotate the query for \u201cwas\u201d. Predict how the weight on \u201cred\u201d changes. Here d = 2 and we restrict the example to three visible keys. The last column is row softmax.", "@query", "What if the query is zero?", "Every visible key receives equal weight. With three visible positions, the head returns their average value regardless of the keys."], ["Which words may each query see?", "For query i permit keys j \u2264 i. Set all other scores to \u2212\u221e before row softmax. Inspect how the support grows. The toy head uses scalar values so you can check the weighted sum.", "@mask", "What makes the output a convex combination?", "Weights are nonnegative and sum to one. Each output coordinate lies between the visible extremes before the output projection."], ["Lift one head to a batch", "Each head learns a separate mix. B counts stories and H counts heads. Matrix multiplication contracts only the last feature index in QK\u1d40 and then the key index in AV. Concatenate the heads and project back to C.", "Q,K,Vh     [8,4,48,16]\nA          [8,4,48,48]\nA @ Vh     [8,4,48,16]\n\nu = A @ v\nu = u.transpose(1,2).reshape(8,48,64)", "How many score entries if T doubles?", "Four times as many, from 73,728 to 294,912. Fused attention can avoid storing the full matrix while still computing the interactions."], ["Keep a direct derivative path", "LayerNorm subtracts a row\u2019s feature mean, divides by \u221a(variance + \u03b5), then applies learned scale and offset. Write either normalized branch as f. A residual addition contributes an identity to the derivative.", "u = x + Attention(LN\u2081(x))\nh = u + MLP(LN\u2082(u))\n\nMLP(r) = GELU(r W\u2081 + b\u2081) W\u2082 + b\u2082\n         C \u2192 4C \u2192 C\nD(x + f(x)) = I + Df(x)", "Why put a nonlinearity in the MLP?", "Two affine maps compose to another affine map. GELU lets the response depend nonlinearly on combinations of features within a position."], ["Close the loop through E", "After final normalization, compare each feature row h with every embedding. For one prediction let g be the row of logit derivatives. Apply the chain rule to the tied classifier.", "z = h E\u1d40          [1,V]\n\u2202\u2113/\u2202h = g E       [1,C]\n\u2202\u2113/\u2202E from output = g\u1d40 h\n\nz = F.linear(h, token.weight)\nL = F.cross_entropy(z.flatten(0,1),\n                    y.flatten())", "Is g\u1d40h the entire embedding gradient?", "Add contributions from every position and through the input lookups. Autograd follows both paths to the same parameter."], ["Take a local downhill step", "For a small displacement \u0394 the first-order change is the gradient dotted with \u0394. Ordinary gradient descent picks \u0394 = \u2212\u03b7g. A positive rate gives a negative first-order change unless g vanishes.", "L(w + \u0394) \u2248 L(w) \u2212 \u03b7 \u2016g\u2016\u00b2\n\nopt.zero_grad(set_to_none=True)\nL.backward()\nnn.utils.clip_grad_norm_(\n    model.parameters(), 1.)\nopt.step()", "Why can the next loss still rise?", "Curvature matters at finite steps, the next batch differs and AdamW adapts the direction. The approximation describes plain descent on one objective."], ["Adapt the scale per coordinate", "AdamW keeps moving averages of gradients and their squares. Starting from zero biases early averages downward, so divide each by 1 \u2212 \u03b2\u1d57 with its own \u03b2. Hats denote corrected estimates.", "m \u2190 .9 m + .1 g\nv \u2190 .95 v + .05 g\u00b2\n\nw \u2190 (1 \u2212 \u03b7\u03bb) w\n     \u2212 \u03b7 m\u0302 / (\u221av\u0302 + \u03b5)\n\nproject matrices \u03bb = .1", "What happens on step one?", "After correction the estimates are g and g\u00b2. Ignoring decay and tiny \u03b5, each nonzero coordinate moves about \u03b7 opposite its sign. Warmup limits early steps."], ["Sample from the learned joint", "Draw a token, append it and recompute the conditional. Temperature \u03c4 rescales score gaps at sampling time. At \u03c4 = 1 the draw follows the original distribution.", "p\u1d62 / p\u2c7c = exp((z\u1d62 \u2212 z\u2c7c)/\u03c4)\n\ngap ln 2     \u03c4 = 1     odds 2\n             \u03c4 = \u00bd     odds 4\n\nz = model(ids[:,-T:])[:, -1]\nnxt = torch.multinomial((z/.8).softmax(-1),1)", "Can we draw all new tokens in parallel this way?", "Each new draw changes the next conditional. Training can score every known prefix together because the true tokens are already available."], ["From bytes to TinyStories", "Our project reserved validation and test stories before fitting a shared 4,096-token byte-pair vocabulary on 12,000 training stories. BPE repeatedly merges common adjacent units. All three sizes read the same training budget.", "64 rows \u00d7 256 positions\n = 16,384 labels per update\n \u00d7 16,384 updates\n = 268,435,456 tokens per model\n\nvalidation     32,768 positions\ntest          442,368 positions", "Which split may influence the learning rate?", "Use validation to compare settings. Keep test sealed until decisions are fixed. The lab\u2019s 256 byte IDs define a different prediction unit."], ["Count the weights before allocating", "Each block uses about 4C\u00b2 weights for attention and 8C\u00b2 for the MLP. Add a shared token table and a small table for word order, which we\u2019ll investigate later. Ignore biases and norms for an estimate. Change the width and depth.", "@size", "Why can head count change without changing the count?", "At fixed C the heads subdivide a fixed projection. Medium adds 13C per block for biases and normalization plus 2C for the final norm, giving 12,318,720 parameters."], ["Choose a rate with paired pilots", "We tested Medium for 192 updates with two seeds per setting. Each row below averages validation loss across those seeds. Matching starts helps separate a setting change from a lucky initialization.", "peak       6 heads    3 heads\n.0003       4.054      4.041\n.0006       3.789      3.765\n.0010       3.630      3.614\n\nwidth 384 \u2192 64 or 128 per head", "What did we carry forward?", "We transferred .001 and kept 64 features per head across sizes. Three heads won narrowly in the pilot. The best rate sat at the search boundary, so the optimum remains unknown."], ["Choose a winner before looking", "Small, Medium and Large trained on an RTX 4090 with seed 73. Pick a decision metric. For the threshold comparisons, we recorded the first evaluation with validation loss at most 2.", "@race", "Why can the fastest processor lose on time to threshold?", "Small needs many more tokens. Large uses fewer but processes them slowly. Medium balances both. Evaluation was periodic, so these are observed crossings."], ["Audit the apparent miracle", "We altered one training rule at a time for 1,024 updates, averaging two starts. Apparent validation uses the training visibility rule. The final column always hides future tokens.", "                 apparent   causal\nintact             2.224    2.224\nfuture visible      .014    7.147\nrepeat 2 batches   9.977    9.977\n\nrepeat training loss      .0029", "Diagnose the two failures.", "The first model could read the answer one step ahead even on fresh stories. The second memorized its training set. Demand both causal invariance and held-out evaluation."], ["Which paths mattered here?", "In the same short study we removed parts of Medium and measured causal validation loss. Predict the ordering using the data path through a block.", "intact            2.224\nno positions      2.339\nno MLP            2.830\nno attention      3.683\nno residuals      6.022", "Can we rank universal component importance?", "No. Removal also changes capacity or optimization. Without attention, only the current token and its position are available. Without explicit positions, causal visibility still varies by row."], ["Does word order survive the mix?", "Compare \u201cMia chased Leo\u201d and \u201cLeo chased Mia\u201d, both followed by the same question mark. Suppose the first attention layer sees token embeddings alone. Can its final query distinguish the two orders?", "@order", "What about a stack of causal blocks?", "Earlier positions have different visible prefixes, so deeper blocks can recover some order information. The small ablation gap is evidence for this recipe only."], ["Give each token an address in time", "Add a learned row for position t to the token vector. Now identical tokens at different positions can produce different keys. Inspect the first and last rows as you switch views.", "@embed", "How much did this matter in our short study?", "Removing learned positions raised validation loss from 2.224 to 2.339. Removing attention raised it to 3.683. The position table helped, but the larger effect came from enabling communication."], ["Buy more data or more width?", "We extended training to about 1.07 billion positions. All three improved, yet extended Small still trailed original Medium. In separate short trials we changed the position encoding, normalization and MLP together.", "Medium \u00b7 33.55M tokens \u00b7 two seeds\n              val loss   seconds\noriginal        1.908      39.3\ncombined        1.805      58.0\n\nrotary positions + RMSNorm + SwiGLU", "Which experiment would you run next?", "Compare at equal elapsed time across several seeds. The combined recipe won at equal tokens but took longer. Neither comparison establishes a general scaling law."], ["Scale a run without losing the objective", "Increase effective batch size by accumulating gradients. For equal-sized microbatches divide each mean loss by K. Clip once after accumulation. Count tokens, including all data-parallel workers.", "opt.zero_grad(set_to_none=True)\nfor _ in range(K):\n    x,y = next(batches)\n    (loss_for(model(x),y)/K).backward()\nclip_grad_norm_(model.parameters(),1.)\nopt.step()", "What if padding varies?", "Mask ignored targets and normalize summed losses by the total valid label count. Equal weighting of unequal batches biases the result. Track the rate schedule against the new budget."], ["Plan for memory and recovery", "Start in float32 and measure peak memory and tokens per second. We used BF16 on a compatible GPU. Longer contexts inflate dense attention work quadratically. Smaller microbatches reduce activation memory.", "FP32 AdamW rough storage\nweights + gradients + two moments\n\u2248 16 bytes per parameter\n\n52M \u00d7 16 \u2248 832 MB\nobserved Large peak     6.57 GB", "What belongs in a resumable checkpoint?", "Save model, optimizer, schedule, step, random states, data cursor, config and tokenizer. Verify by replaying the next update. Project FP16 snapshots support inference only. Activations and temporaries also consume memory."], ["Reconstruct one training step", "Return to Mia\u2019s ball. Start with the prefix, predict the color and use the true ending once. Explain the whole loop to a partner before revealing each stage.", "@recap", "Which parts disappear when generating a story?", "There is no target, loss, backward pass or update. Sample from the scores, append the token and repeat. The trained weights stay fixed."], ["Defend your training plan", "A colleague reports perfect training loss, poor samples and a request for a larger GPU. Decide what evidence you need before approving the run. Give a concrete test for each hypothesis.", "01   Inspect a shifted window\n02   Perturb the future\n03   Memorize a fixed batch\n04   Score unseen documents\n05   Compare at equal budgets", "What would justify scaling?", "First pass alignment and causality tests. Confirm optimization on a tiny batch and improvement on fresh documents. Then use measured throughput, memory and a fixed validation target to price the next experiment."], ["Start from random weights", "Download the complete Python file below. It includes the project\u2019s GPT implementation and a new CPU trainer. Use Python 3.11 or 3.12 in a fresh environment. The default data are 288 generated stories with repeated structure.", "python -m venv .venv\nsource .venv/bin/activate\npython -m pip install \"torch>=2,<3\"\npython train_tiny.py --steps 0\n\nWindows PowerShell activation\n.venv\\Scripts\\Activate.ps1", "What initial loss do you expect?", "Nearly uniform predictions over bytes give ln 256 \u2248 5.545. Our initial validation was 5.518. Read main() and identify the split, shifted windows and future mutation."], ["Rebuild the attention operation", "In Attention.forward replace the optimized mix assignment with your own causal attention. Keep the join and projection. Run the suffix test and compare both outputs before training.", "d = q.size(-1)\ns = q @ k.transpose(-2,-1) / d**.5\nm = torch.ones_like(s).triu(1).bool()\na = s.masked_fill(m,-torch.inf).softmax(-1)\nmix = a @ v\n# Verify a.sum(-1) is near one.", "How can you prove your test catches a bug?", "Temporarily remove the mask. The suffix assertion should fail. Restore it. Compare mix against F.scaled_dot_product_attention(q,k,v,is_causal=True) with torch.testing.assert_close."], ["Make memorization visible", "Run both commands. Plot the two printed losses against step. The fixed training probe contains overlapping windows. Validation uses a separate set of stories drawn from the same template.", "python train_tiny.py --memorize\npython train_tiny.py\n\nCPU reference at step 300\n               fixed     valid\nfixed only      .005     5.116\nrandom          .308      .362", "Why does the second run still make spelling errors?", "Many easy bytes dominate the average. A sampled mistake can create an unfamiliar prefix. Count color matches in 20 completions as a separate behavioral check. Values vary by environment."], ["Train on your own corpus", "Use permitted UTF-8 text with one document per line. Remove near duplicates before splitting. Choose enough material for several validation windows. Change one variable, keep seeds and data fixed and report the result.", "python train_tiny.py --text stories.txt --save run1.pt\n\n# In main(), compare these configs\nGPT(Config(256, T, 2, 64, 4))\nGPT(Config(256, T, 4, 64, 4))\n\nlabels per run = 300 \u00d7 8 \u00d7 48", "What should your lab report contain?", "Include the split rule, a shape trace, both safety tests, losses, wall time and failed samples. Reserve a separate test corpus before tuning. Use a new filename each run. The saved config and weights support inference only."]], $=s=>document.querySelector(s), panel=$('aside'), menu=$('select')
+$('#file').href=URL.createObjectURL(new Blob(["\"\"\"A decoder-only Transformer. B = rows, T = positions, C = features, H = heads.\"\"\"\nfrom dataclasses import dataclass\nimport math\n\nimport torch\nfrom torch import nn\nfrom torch.nn import functional as F\n\n\n@dataclass(frozen=True)\nclass Config:\n    vocab: int\n    context: int\n    layers: int\n    width: int\n    heads: int\n\n    def __post_init__(self):\n        if self.width % self.heads:\n            raise ValueError(\"Each head needs an equal slice of the features\")\n\n\nclass Attention(nn.Module):\n    def __init__(self, cfg):\n        super().__init__()\n        self.heads = cfg.heads\n        self.qkv = nn.Linear(cfg.width, 3 * cfg.width)\n        self.out = nn.Linear(cfg.width, cfg.width)\n\n    def forward(self, x):\n        B, T, C = x.shape\n        H = self.heads\n        d = C // H  # features per head\n\n        # Each input row makes three rows of C numbers, stored side by side.\n        packed = self.qkv(x)\n        q = packed[..., :C]\n        k = packed[..., C:2*C]\n        v = packed[..., 2*C:]\n\n        # Group adjacent features into heads. Keep positions in their original order.\n        q = q.reshape(B, T, H, d)\n        k = k.reshape(B, T, H, d)\n        v = v.reshape(B, T, H, d)\n\n        # Each head needs its own T by d matrix. Swap the time and head axes.\n        q = q.transpose(1, 2)\n        k = k.transpose(1, 2)\n        v = v.transpose(1, 2)\n\n        mix = F.scaled_dot_product_attention(q, k, v, is_causal=True)\n        joined = mix.transpose(1, 2).reshape(B, T, C)\n        return self.out(joined)\n\n\nclass Block(nn.Module):\n    def __init__(self, cfg):\n        super().__init__()\n        C = cfg.width\n        self.norm1 = nn.LayerNorm(C)\n        self.attention = Attention(cfg)\n        self.norm2 = nn.LayerNorm(C)\n        self.mlp = nn.Sequential(nn.Linear(C, 4*C), nn.GELU(), nn.Linear(4*C, C))\n\n    def forward(self, x):\n        x = x + self.attention(self.norm1(x))  # mix across positions\n        x = x + self.mlp(self.norm2(x))        # transform each position separately\n        return x\n\n\nclass GPT(nn.Module):\n    def __init__(self, cfg):\n        super().__init__()\n        self.cfg = cfg\n        self.token = nn.Embedding(cfg.vocab, cfg.width)\n        self.position = nn.Embedding(cfg.context, cfg.width)\n        self.blocks = nn.Sequential(*(Block(cfg) for _ in range(cfg.layers)))\n        self.norm = nn.LayerNorm(cfg.width)\n        self.apply(self.initialize)\n        # Keep the sum of many residual updates from growing too quickly.\n        for block in self.blocks:\n            for projection in (block.attention.out, block.mlp[-1]):\n                nn.init.normal_(projection.weight, std=0.02 / math.sqrt(2*cfg.layers))\n\n    @staticmethod\n    def initialize(module):\n        if isinstance(module, (nn.Linear, nn.Embedding)):\n            nn.init.normal_(module.weight, std=0.02)\n            if isinstance(module, nn.Linear):\n                nn.init.zeros_(module.bias)\n\n    def forward(self, ids, *, last_only=False):\n        _, T = ids.shape\n        if T > self.cfg.context:\n            raise ValueError(\"Input exceeds the learned position table\")\n        positions = torch.arange(T, device=ids.device)\n        x = self.token(ids) + self.position(positions)\n        x = self.norm(self.blocks(x))\n        if last_only:\n            x = x[:, -1:, :]\n        # Weight tying. The same table reads tokens and scores possible next tokens.\n        return F.linear(x, self.token.weight)\n\n\ndef loss_for(logits, targets):\n    return F.cross_entropy(logits.flatten(0, 1), targets.flatten())\n\n\n# Classroom experiment. Run with Python 3.11+ and PyTorch 2.x on CPU.\nimport argparse\nfrom pathlib import Path\nimport random\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument('--text', type=Path, help='UTF-8, one unique document per line')\n    parser.add_argument('--memorize', action='store_true')\n    parser.add_argument('--save', type=Path, help='New file for inference weights')\n    parser.add_argument('--steps', type=int, default=300)\n    args = parser.parse_args()\n    torch.set_num_threads(2)\n    torch.manual_seed(73)\n    docs = (args.text.read_text().splitlines() if args.text else [\n        f'{name} hid a {color} {item}. the {item} was {color}.'\n        for name in 'mia leo sam jo tom eve ana ben'.split()\n        for color in 'red blue gold pink green gray'.split()\n        for item in 'ball key hat sock toy book'.split()])\n    docs = sorted(set(s.strip() for s in docs if s.strip()))\n    random.Random(73).shuffle(docs)\n    cut = int(.9 * len(docs))\n    def encode(lines):\n        return torch.tensor(list(('\\n'.join(lines)+'\\n').encode()), dtype=torch.long)\n    train, valid = encode(docs[:cut]), encode(docs[cut:])\n    B, T = 8, 48\n    assert min(len(train), len(valid)) > T, 'Provide more documents'\n    def batch(data, starts):\n        window = data[starts[:, None] + torch.arange(T+1)]\n        return window[:, :-1], window[:, 1:]\n    fixed = batch(train, torch.arange(B) % (len(train)-T))\n    check = batch(valid, torch.arange(0, len(valid)-T, T)[:64])\n    model = GPT(Config(256, T, 2, 64, 4))\n    x, y = fixed\n    assert torch.equal(x[:, 1:], y[:, :-1])\n    changed = x.clone()\n    changed[:, 24:] = (changed[:, 24:] + 1) % 256\n    with torch.no_grad():\n        torch.testing.assert_close(model(x)[:, :24], model(changed)[:, :24])\n    opt = torch.optim.AdamW(model.parameters(), lr=.003)\n    for step in range(args.steps+1):\n        if step % 50 == 0 or step == args.steps:\n            model.eval()\n            with torch.no_grad():\n                def score(pair):\n                    return loss_for(model(pair[0]), pair[1]).item()\n                print(step, 'fixed train %.3f  validation %.3f' % (score(fixed), score(check)))\n            model.train()\n        if step == args.steps:\n            break\n        x, y = fixed if args.memorize else batch(train, torch.randint(len(train)-T, (B,)))\n        opt.zero_grad(set_to_none=True)\n        loss = loss_for(model(x), y)\n        loss.backward()\n        nn.utils.clip_grad_norm_(model.parameters(), 1., error_if_nonfinite=True)\n        opt.step()\n    if args.save:\n        with args.save.open(\"xb\") as output:\n            torch.save(dict(config=vars(model.cfg), weights=model.state_dict()), output)\n    model.eval()\n    with torch.no_grad():\n        ids = encode([docs[0]])[-1:].view(1, 1)  # newline\n        for _ in range(160):\n            z = model(ids[:, -T:], last_only=True)[:, -1]\n            ids = torch.cat([ids, torch.multinomial((z/.8).softmax(-1), 1)], 1)\n        sample = bytes(ids[0].tolist()).decode(errors='replace')\n        print(''.join(c if c.isprintable() or c == '\\n' else '?' for c in sample))\n\n\nif __name__ == '__main__':\n    main()\n"],{type:'text/plain'}))
+let n=0
+slides.forEach(([t],i)=>menu.add(new Option((i+1)+'  '+t,i)))
+function go(i){location.hash=Math.max(1,Math.min(slides.length,i+1))}
+menu.onchange=()=>go(+menu.value)
+$('#next').onclick=()=>go(n+1)
+$('#prev').onclick=()=>go(n-1)
+onkeydown=e=>{
+ if(['SELECT','INPUT'].includes(e.target.tagName))return
+ if(e.key==='ArrowRight')go(n+1)
+ if(e.key==='ArrowLeft')go(n-1)
+}
+const tag=t=>'<small>'+t+'</small>'
+function grid(a,c,active=[]){
+ return '<div class="grid" style="grid-template-columns:repeat('+c+',1fr)">'+a.map((x,i)=>'<div class="cell '+(active.includes(i)?'hot':'')+'">'+x+'</div>').join('')+'</div>'
+}
+function controls(names,fn,start=0){
+ panel.innerHTML='<div></div><div></div>'
+ const row=panel.firstChild
+ names.forEach((name,i)=>{
+ let b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>{
+ for(let a of row.children)a.classList.toggle('on',a===b)
+ panel.lastChild.innerHTML=fn(i)
+ }
+ row.append(b)
+ })
+ row.children[start].click()
+}
+
+const mathTrack=document.title.endsWith('Math')
+const studyStart=slides.findIndex(r=>r[0].startsWith('From bytes'))
+const labStart=slides.findIndex(r=>r[0].startsWith('Start from'))
+const stages=['Text → IDs','Token vectors','Attention','Feed-forward','Token scores','Loss + label','Gradients','Update ↺','Sample','Evaluate']
+const focus=mathTrack?
+ ['45','01234567','05','5','05','45','56','1','2','2','2','23','14','67','7','48']:
+ ['08','01234567','0','05','014','1','2','2','2','2','23','14','45','6','7','29','48']
+focus.splice(mathTrack?9:8,0,'2')
+focus.push('0','1234','79','9','259','239','12','1','9','67','7','01234567','9','05','2','59','079')
+const links={
+ build:['Andrej Karpathy · Let’s build GPT','https://www.youtube.com/watch?v=kCc8FmEb1nY'],
+ overview:['3Blue1Brown · Transformers, the big picture','https://www.3blue1brown.com/lessons/gpt'],
+ diagram:['Jay Alammar · The Illustrated Transformer','https://jalammar.github.io/illustrated-transformer/'],
+ attention:['3Blue1Brown · Attention, step by step','https://www.3blue1brown.com/lessons/attention'],
+ math:['Dive into Deep Learning · Language models','https://d2l.ai/chapter_recurrent-neural-networks/language-model.html'],
+ entropy:['Chris Olah · Visual Information Theory','https://colah.github.io/posts/2015-09-Visual-Information/'],
+ gradient:['3Blue1Brown · Backpropagation calculus','https://www.3blue1brown.com/lessons/backpropagation-calculus'],
+ softmax:['Dive into Deep Learning · Softmax regression','https://d2l.ai/chapter_linear-classification/softmax-regression.html'],
+ training:['Andrej Karpathy · A Recipe for Training Neural Networks','https://karpathy.github.io/2019/04/25/recipe/'],
+ report:['TinyStories · Project report','https://dewansa.github.io/tiny-llm/Report.html'],
+ follow:['TinyStories · Follow-up experiments','https://dewansa.github.io/tiny-llm/Followup.html'],
+ adam:['Dive into Deep Learning · Adam','https://d2l.ai/chapter_optimization/adam.html']
+}
+const refs=(mathTrack?'entropy overview math entropy math softmax softmax diagram attention attention diagram overview softmax gradient adam math':'build overview build build build diagram attention diagram attention build diagram overview softmax gradient adam training build').split(' ')
+refs.splice(mathTrack?9:8,0,'attention')
+refs.push('report','report','report','report','report','report','diagram','report','follow','training','training','overview','training','build','build','training','training')
+function orient(){
+ $('#map').innerHTML=tag('Training map')+stages.map((v,i)=>'<div class="'+(focus[n].includes(i)?'active ':'')+([2,3].includes(i)?'block':'')+'"><span>'+(i<8?'0'+(i+1):'↳')+'</span>'+v+'</div>').join('')
+ const key=refs[n], [name,url]=links[key]
+ $('#credit').innerHTML=(['report','follow'].includes(key)?'Evidence · ':'Teaching inspiration · ')+'<a target="_blank" rel="noopener" href="'+url+'">'+name+'</a>'
+}
+const tiles=(words,classes=[])=>'<div class="tiles">'+words.map((w,i)=>'<span class="'+(classes[i]||'')+'">'+w+'</span>').join('')+'</div>'
+function movement(heads){
+ const names=heads?['1 · Features','2 · Pairs','3 · Heads']:['1 · Input','2 · Project','3 · Separate']
+ const code=heads?['q.shape  # [B, T, C]','q = q.reshape(B, T, H, C // H)','q = q.transpose(1, 2)']:
+ ['# x holds one vector per token','qkv = nn.Linear(C, 3*C)  # define once\npacked = qkv(x)','q = packed[..., :C]\nk = packed[..., C:2*C]\nv = packed[..., 2*C:]']
+ const notes=heads?['Three rows, four features each. The digits identify the original feature slots.','Each row becomes two pairs. The new axes are position, head, feature.','Swap position and head. Each pair of columns now holds one head’s sequence. Shape [B, H, T, 2].']:
+ ['C = 4 features for “was”. Every position uses the same learned transformation.','A linear layer multiplies by learned weights and adds biases. Four inputs produce twelve numbers.','The dots keep batch and time. Slice only the last axis into three adjacent groups of four.']
+ panel.innerHTML='<div></div><div class="stage"></div><pre></pre><div class="note"></div>'
+ const stage=$('.stage')
+ for(let j=0;j<12;j++){
+  let e=document.createElement('span')
+  e.className='piece'
+  stage.append(e)
+ }
+ names.forEach((name,i)=>{
+  let b=document.createElement('button')
+  b.textContent=name
+  panel.firstChild.append(b)
+  b.onclick=()=>{
+   for(let a of panel.firstChild.children)a.classList.toggle('on',a===b)
+   Array.from(stage.children).forEach((e,j)=>{
+    let r=Math.floor(j/4),c=j%4,h=Math.floor(c/2)
+    e.className='piece '+(i?['gold','mint','lilac'][heads?h:r]:'')
+    e.style.opacity=heads||i||j<4?1:0
+    e.textContent=heads?j:!i?'x'+c:'QKV'[r]+c
+    let x=heads?c*3.1+h*[0,1.1,4.3][i]:i===1?j*1.57:c*3.3+(i===2?r*1.3:0)
+    let y=heads?r*3:!i||i===1?3:r*3
+    e.style.transform='translate('+x+'em,'+y+'em) scale('+(!heads&&i===1?.54:1)+')'
+   })
+   $('.note').textContent=notes[i]
+   panel.querySelector('pre').textContent=code[i]
+  }
+ })
+ panel.firstChild.firstChild.click()
+}
+function diagram(kind){
+ if(kind==='query')controls(['Color','Object','Neither'],i=>{
+ const q=[[2,0],[0,2],[0,0]][i],keys=[[2,0],[0,2],[0,0]]
+ const scores=keys.map(([x,y])=>(x*q[0]+y*q[1])/Math.sqrt(2))
+ const total=scores.reduce((s,x)=>s+Math.exp(x),0)
+ const w=scores.map(x=>100*Math.exp(x)/total)
+ return '<p>Query for “was”　['+q.join(', ')+']</p>'+tag('Toy keys · scaled score · weight')+
+ keys.map((k,j)=>'<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;margin-top:.5em"><b>'+['red','ball','was'][j]+'</b><span>['+k.join(', ')+']</span><span>'+scores[j].toFixed(2)+'</span><span>'+w[j].toFixed(1)+'%</span></div><div class="bar" style="width:'+w[j]+'%"></div>').join('')+
+ '<pre>red → ('+q[0]+'×2 + '+q[1]+'×0) / √2 = '+scores[0].toFixed(2)+'</pre>'
+ })
+ if(kind==='story')controls(['Red ball','Blue ball'],i=>tag('Prefix · simplified word tokens')+tiles(['Mia','hid','a',i?'blue':'red','ball.'],['','','','gold'])+tiles(['The','ball','was','?'],['','','','mint'])+'Same last word. Different answer.<p>Today we’ll build the predictor, test it on fresh stories and decide when to scale it up.</p>')
+ if(kind==='overview'||kind==='recap'){
+ const route=['Text → IDs','Lookup','Attention','Feed-forward','Scores','Loss','Backward','Update']
+ const lines=['“… The ball was” → … 7, 3, 9','One vector per token','“was” reads earlier words','Refine each vector','Rank possible next tokens','Compare with “red”','Trace the error to weights','Adjust weights and repeat']
+ const show=i=>'<div class="flow">'+route.map((x,j)=>'<b>'+(j+1)+' · '+x+'</b><span>'+(j<=i?lines[j]:'…')+'</span>').join('')+'</div><p>Repeat 3 + 4 in each block.</p>'
+ if(kind==='overview')panel.innerHTML=tag('One training step · toy IDs')+show(7)
+ else controls(['Input','Blocks','Predict','Learn'],i=>show(2*i+1))
+ }
+ if(kind==='prob')panel.innerHTML=tag('Conditional probability')+'<div class="formula">P(“red”<span class="syntax">given</span><i>prefix</i>)</div><pre>        Probability    −log₂ P\nA          1/4          2 bits\nB          1/2          1 bit</pre>'+tag('The prefix ends at “was”')+'<p>We’ll derive a learning rule from this cost and test it on fresh stories.</p>'
+ if(kind==='shape')controls(['Shapes','Example values'],i=>i?tag('Illustrative values · first byte of Mia')+'<pre>x[0,0]      = 77    # M\ny[0,0]      = 105   # i\nh[0,0,:3]   = [.2, −.4, .7]\nz[0,0,105]  = 1.6   # score for i</pre>Indices start at zero. :3 selects the first three features.':tag('Dimensions only · lab configuration')+'<pre>inputs x     [B,T]    [8,48]\nfeatures h   [B,T,C]  [8,48,64]\nscores z     [B,T,V]  [8,48,256]\ntargets y    [B,T]    [8,48]</pre>Each bracket lists axis lengths.')
+ if(kind==='lookup')controls(['ID 7','ID 3'],i=>tag('Toy embedding table · four features')+grid(['ID 3',0,3,1,2,'ID 7',2,1,-1,0],5,i?[0,1,2,3,4]:[5,6,7,8,9])+'<pre>E['+(i?3:7)+'] → '+(i?'[0, 3, 1, 2]':'[2, 1, −1, 0]')+'</pre>Only the requested row is read.')
+ if(kind==='qkv'||kind==='heads')movement(kind==='heads')
+ if(kind==='order')controls(['Mia first','Leo first'],i=>tiles(i?['Leo','chased','Mia','?']:['Mia','chased','Leo','?'],['gold','','gold','mint'])+'<details><summary>Reveal the first-layer result</summary>The same query sees the same set of key–value pairs. Swapping pairs merely reorders the sum, so the final mix is unchanged.</details>')
+
+ if(kind==='shift')controls(['t = 0','1','2','3'],i=>
+ tag('The · ball · was · red · .　/　toy IDs')+grid([7,3,9,2,6],5,[i,i+1])+tag('x · input')+grid([7,3,9,2],4,[i])+tag('y · next ID')+grid([3,9,2,6],4,[i])+'Visible prefix　'+[7,3,9,2].slice(0,i+1).join(' ')+' → '+[3,9,2,6][i])
+ if(kind==='embed')controls(['Token','Position','Sum'],i=>{
+ let e=[2,1,-1,0,0,3,1,2,2,1,-1,0],p=[1,0,0,0,0,1,0,0,0,0,1,0]
+ return '<p>IDs [7, 3, 7]　 ·　 T × C = 3 × 4</p>'+grid([e,p,e.map((v,j)=>v+p[j])][i],4,[0,1,2,3,8,9,10,11])+'Highlighted rows share token ID 7.<pre>x = token(ids) + position(t)</pre>'
+ },2)
+ if(kind==='mask')panel.style.fontSize="0.83em"
+ if(kind==='mask')controls(['Query 0','1','2','3'],i=>{
+ let a=[1,2,4,1],s=a.slice(0,i+1).reduce((x,y)=>x+y)
+ let probs=a.map((x,j)=>j<=i?x/s:0)
+ return '<p>Rows query · columns supply keys</p>'+grid(Array.from({length:16},(_,k)=>k%4>Math.floor(k/4)?'×':Math.floor(k/4)===i?probs[k%4].toFixed(2):'·'),4,a.map((_,j)=>4*i+j).slice(0,i+1))+tag('exp(scores) before masking')+grid(a,4)+tag('Values')+grid([2,4,8,0],4)+'Weighted sum = '+probs.reduce((s,x,j)=>s+x*[2,4,8,0][j],0).toFixed(3)
+ },2)
+ if(kind==='loss'){
+ panel.innerHTML=tag('Target logit · red')+'<pre>pᵢ = exp(zᵢ) / Σⱼ exp(zⱼ)</pre>'+'<input aria-label="Red logit" type=range min=-5 max=5 value=0 step=.01><div></div>'
+ let r=$('input')
+ r.oninput=()=>{
+ let z=[+r.value,1,0],s=z.reduce((a,v)=>a+Math.exp(v),0)
+ panel.lastChild.innerHTML=z.map((v,i)=>['red','blue','gold'][i]+'　'+v.toFixed(2)+'　'+(100*Math.exp(v)/s).toFixed(1)+'%<div class=bar style="width:'+100*Math.exp(v)/s+'%"></div>').join('')+'Loss　'+(Math.log(s)-z[0]).toFixed(3)+' nats'
+ }
+ r.oninput()
+ }
+ if(kind==='race'||kind==='size')controls(kind==='size'?['Small','Medium','Large']:['Test loss','M tokens to 2','Seconds to 2','M tokens/s'],i=>{
+ if(kind==='size'){
+ let c=[192,384,640][i],l=[4,6,10][i]
+ return '<p>'+l+' blocks · '+c+' features · '+c/64+' heads per block</p>'+tag('Tables · (4096 + 256) C')+'<pre>'+4352*c+'</pre>'+tag('Blocks · 12 L C²')+'<pre>'+12*l*c*c+'</pre>Estimated weights　'+(4352*c+12*l*c*c).toLocaleString()
+ }
+ let a=[[1.803,1.522,1.383],[89.46,37.27,29.82],[54.1,43.7,119],[1.76,.856,.252]][i]
+ return '<p>'+(i===3?'Higher':'Lower')+' wins</p>'+a.map((x,j)=>['Small','Medium','Large'][j]+'　'+x+'<div class=bar style="width:'+100*x/Math.max(...a)+'%"></div>').join('')
+ })
+}
+function render(){
+ n=Math.min(slides.length,Math.max(1,Math.floor(+location.hash.slice(1))||1))-1
+ menu.value=n
+ orient()
+ let [t,p,c,q,a]=slides[n]
+ $('label').textContent=n<studyStart?'Foundations   /   0–54 min':n<labStart?'TinyStories   /   54–90 min':'CPU lab   /   '+['0–10','10–25','25–35','35–50'][n-labStart]+' min'
+ $('h1').textContent=t
+ $('#body').textContent=p
+ $('details').open=false
+ $('summary').textContent=q
+ $('#answer').textContent=a
+ panel.style.fontSize=""
+ if(c.startsWith('@'))diagram(c.slice(1))
+ else{panel.innerHTML=tag(n>=labStart?'Lab notebook':n>=studyStart?'Project notebook':'Worked example')+'<pre></pre>'; $('pre').textContent=c}
+ $('#count').textContent=(n+1)+' / '+slides.length
+ $('#progress').style.width=100*(n+1)/slides.length+'%'
+ $('#prev').disabled=!n
+ $('#next').disabled=n===slides.length-1
+ scrollTo(0,0)
+}
+onhashchange=render
+render()
+</script></html>
