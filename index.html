@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Word Ahead · TinyStories</title>
+<style>
+  :root { color-scheme: light; background: #f6f4eb; color: #122c31; font: 17px/1.6 system-ui, sans-serif; }
+  body { margin: 0; }
+  header { background: #102c31; color: #f6f4eb; }
+  .wrap { max-width: 66rem; margin-inline: auto; padding-inline: clamp(1rem, 5vw, 3rem); }
+  header .wrap { padding-block: clamp(2rem, 8vw, 5rem); }
+  h1, h2 { font-family: Georgia, serif; line-height: 1.1; }
+  h1 { font-size: clamp(2.6rem, 8vw, 5.4rem); margin: 0 0 .5rem; }
+  h2 { font-size: 1.8rem; margin: 0 0 1rem; }
+  p { margin: 0; }
+  header p { max-width: 40rem; }
+  a { color: #07565a; text-underline-offset: .18em; }
+  a:focus-visible { outline: 3px solid #b44b15; outline-offset: 4px; }
+  .start { display: inline-block; margin-top: 1.25rem; padding: .45rem .8rem; border-radius: .3rem; background: #ffd992; color: #122c31; font-weight: 650; }
+  main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding-block: 2rem; }
+  section { background: #fffcf4; border: 1px solid #c3c9bc; border-radius: .6rem; padding: clamp(1rem, 3vw, 1.6rem); }
+  ul { display: grid; gap: .75rem; padding-inline-start: 1.25rem; margin: 0; }
+  li a { font-weight: 650; }
+  .instructors { grid-column: 1 / -1; }
+  footer { padding-block: 0 2rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+  @media (max-width: 42rem) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>One Word Ahead</h1>
+    <p>A two-hour class on how Transformers learn to write stories, with interactive examples and results from training on TinyStories.</p>
+    <a class="start" href="Beginner.html">Start the beginner tutorial</a>
+  </div>
+</header>
+<main class="wrap">
+  <section>
+    <h2>Lecture and activities</h2>
+    <ul>
+      <li><a href="Lesson.html">Lecture slides</a><p>47 slides with animated diagrams, speaker notes, and follow-up results.</p></li>
+      <li><a href="Playground.html">Story Lab</a><p>Explore saved samples, checkpoints, and attention in your browser.</p></li>
+      <li><a href="Worksheet.html">Worksheet</a><p>Printable predictions, diagnostic questions, and an exit ticket.</p></li>
+    </ul>
+  </section>
+  <section>
+    <h2>Training reports</h2>
+    <ul>
+      <li><a href="Report.html">Original training report</a><p>Model comparisons, ablations, GPU benchmarks, and costs.</p></li>
+      <li><a href="Followup.html">Follow-up report</a><p>Four times the training tokens and ten architecture trials.</p></li>
+      <li><a href="https://github.com/dewansa/tiny-llm/tree/v1.1.0/measurements">Measurements</a><p>Download the underlying CSVs and checksums.</p></li>
+    </ul>
+  </section>
+  <section class="instructors">
+    <h2>For instructors</h2>
+    <ul>
+      <li><a href="Live-route.html">Live teaching plan</a><p>Timing and prompts for presenting the tutorial.</p></li>
+      <li><a href="Guide.html">Instructor guide</a><p>Rehearsal notes, demo prompts, and instructions for running the Story Lab locally.</p></li>
+      <li><a href="https://github.com/dewansa/tiny-llm/releases/download/v1.1.0/Classroom.zip">Download the classroom kit</a><p>Includes the notebook and checkpoints for live CPU inference.</p></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <a href="https://github.com/dewansa/tiny-llm/tree/v1.1.0">Source code</a>
+    <a href="https://github.com/dewansa/tiny-llm/releases">Release archive</a>
+  </div>
+</footer>
+</body>
+</html>
