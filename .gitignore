@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local corpora, optional reproductions and inference weights
+data/
+gpu_data/
+ablation_data/
+prefix/
+*.pt
+*.bin
+*.parquet
+reproduced*/
+runs-cpu/

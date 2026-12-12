@@ -1,0 +1,110 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>One word ahead • Instructor guide</title><style>
+*{box-sizing:border-box}body{margin:auto;max-width:1030px;padding:4vw;background:#fcfbf7;color:#153137;font:18px/1.65 system-ui,sans-serif}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.12;font-weight:400;letter-spacing:-.025em}
+h1{font-size:clamp(46px,6vw,80px);margin:0 0 .45em}h2{font-size:clamp(28px,4vw,42px);border-top:1px solid #a3b9b5;padding-top:.65em;margin-top:1.4em}
+h3{font-size:27px;color:#126354;margin-top:1.5em}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.92em;display:block;overflow:auto}
+th,td{padding:.7em .9em;text-align:left;border-bottom:1px solid #cfdad6}th{background:#17383c;color:#fff;}tbody tr:nth-child(even){background:#e9f2ed}li{margin-bottom:.6em}
+code{background:#dfebe6;color:#184639;padding:.1em .3em;overflow-wrap:anywhere;font-size:.9em}pre{background:#102c31;padding:1em;overflow:auto}
+pre code{color:#dcffed;background:none;padding:0}a,strong{color:#0b6858}blockquote{padding:0 1em;border-left:3px solid #e9a655;margin-left:0;font:1.25em/1.5 Georgia}
+@media print{body{font-size:11pt;background:white;padding:0}h2,h3{break-after:avoid}tr,pre{break-inside:avoid}h1{font-size:34pt}h2{font-size:22pt}}
+</style><body><h1>One word ahead</h1>
+<h2>Instructor guide for a two-hour class</h2>
+<p><strong>Open Lesson.html and Playground.html in two browser tabs.</strong> They contain the animations, real measurements and saved stories. The saved demos work without Wi-Fi. Print Worksheet.html for each student or let them type straight into the page and save it as PDF before closing. Use a desktop browser after downloading and unzipping the files. A GitHub preview will show source code.</p>
+<p>The lesson asks whether a network can learn to write a story by making one small prediction at a time. By 11 AM, students should be able to point to the input and label, explain why the future is hidden, distinguish feedback from a weight update and challenge an impressive score.</p>
+<h3>Before the room fills</h3>
+<ol>
+<li>Open the lesson at 100% browser zoom on a 16:9 display. Use <strong>F</strong> for full screen, <strong>← →</strong> for slides, <strong>C</strong> for contents and <strong>R</strong> to restart an animation. <strong>N</strong> opens notes on the same screen. Close notes before projecting an answer. Use Escape to exit full screen. After moving a slider, click the background to return arrow keys to navigation.</li>
+<li>In the playground, try <strong>Blind vote</strong> with the ice cube starter. Read all three outputs once. Model text can be strange, repetitive or garbled. Choose a different starter for a young audience if necessary.</li>
+<li>For live writing, use the full <strong>Classroom.zip</strong>. Extract the whole archive. Open a terminal in the directory containing <code>serve.py</code>. Use Python 3.11 or 3.12. Allow time to download PyTorch before class.</li>
+<li>Keep the notebook open beside the slides. It includes executed cells, so the shapes and plots are visible even if you skip running them. Use <strong>Restart Kernel and Run All</strong> once during rehearsal.</li>
+</ol>
+<h3>Laptop setup</h3>
+<p>On macOS or Linux, run the following in the extracted kit.</p>
+<pre><code class="language-bash">python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m unittest tests
+python serve.py
+</code></pre>
+<p>On Windows PowerShell, start with <code>py -3.12 -m venv .venv</code> and <code>.\.venv\Scripts\Activate.ps1</code>, then follow the commands beginning with <code>python -m pip</code>. If activation is restricted, use <code>.\.venv\Scripts\python.exe</code> in place of <code>python</code>.</p>
+<p>Open <strong>http://127.0.0.1:8765/</strong> exactly. The <strong>Live writing</strong> tab appears when the local server is running. The four other tabs use saved outputs. Only the complete kit includes the weights. If 8765 is busy, use <code>python serve.py --port 8766</code> and the matching address. Stop with Ctrl+C. The server binds only to the laptop and keeps the most recently used model in memory.</p>
+<p>For a notebook, use a second terminal with the same environment active.</p>
+<pre><code class="language-bash">python -m pip install jupyterlab
+python -m jupyter lab &quot;Tensor lab.ipynb&quot;
+</code></pre>
+<p>The <code># %%</code> sections in <code>tensor_lab.py</code> are the same cells. Copy them into your own notebook or run the file alongside <code>model.py</code> and the <code>runs</code> directory. If the tokenizer cannot be found, check the notebook's working directory. The final two cells train a tiny model and test the mask on CPU.</p>
+<h2>Run of show</h2>
+<table>
+<thead>
+<tr>
+<th>Pacific time</th>
+<th>Slides</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9:00–9:08</td>
+<td>1–3</td>
+<td>Have students finish “Lily opened the…” independently. Ask why several answers can be sensible.</td>
+</tr>
+<tr>
+<td>9:08–9:22</td>
+<td>4–7</td>
+<td>Merge the spelling of “play,” split “seashell,” and move the targets. Run notebook cells 1–2. Ask students to count the eight guesses.</td>
+</tr>
+<tr>
+<td>9:22–9:46</td>
+<td>8–16</td>
+<td>Trace the two copies of “saw.” Run cells 3–7. Let someone choose which word should be able to read “red.” Move the mask slider before revealing the answer.</td>
+</tr>
+<tr>
+<td>9:46–10:02</td>
+<td>17–20</td>
+<td>Move probability from 10% to 1%. Ask which line edits weights. Run cells 8–11 live, including the one-batch test.</td>
+</tr>
+<tr>
+<td>10:02–10:15</td>
+<td>21–24</td>
+<td>Stretch break for two minutes. Return to batch size, precision, attention and the GPU benchmark.</td>
+</tr>
+<tr>
+<td>10:15–10:32</td>
+<td>25–31</td>
+<td>Hold a vote on the pilot rate. Reveal both starts in the report. Change the race from tokens to seconds. Let the class choose a stopping rule.</td>
+</tr>
+<tr>
+<td>10:32–10:44</td>
+<td>32–34</td>
+<td>Diagnose the two mystery runs. Vote on the most damaging removal before revealing the ablation table.</td>
+</tr>
+<tr>
+<td>10:44–10:57</td>
+<td>35–38</td>
+<td>Switch to the playground for rewind, blind vote, temperature and color recall. Use slides as a fallback.</td>
+</tr>
+<tr>
+<td>10:57–11:00</td>
+<td>39</td>
+<td>Collect an exit ticket. Ask for one label, one bug test and one reason to train a smaller model. Slides 40–41 are reference material.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>If running late</strong>, skip slides 13, 15, 24 and 31. Preserve the mask test and mystery curves. For a longer lab, have pairs recreate one ablation from <code>ablate.py</code> and defend whether the comparison was fair.</p>
+<h2>Five demonstrations</h2>
+<h3>1. Rewind the education</h3>
+<p>Open <strong>Training rewind</strong>, choose Small and the box prompt. Start at zero, move to 32 and 100, then to 4,096 and the end. The slider uses recorded checkpoints, unevenly spaced in time. Ask when students first notice spacing, a grammatical clause and a consistent character. A few examples cannot date the first appearance of an ability.</p>
+<h3>2. Blind vote with an ice cube</h3>
+<p>In <strong>Blind vote</strong> select “Ben put an ice cube in the sun.” Ask for three separate votes on fluent English, physical plausibility and keeping the cast straight. Reveal the sizes. The small continuation makes the cube grow. The medium one melts it, then new names appear. One seed is a conversation starter. Try the box as a second trial.</p>
+<h3>3. One prompt, six temperatures</h3>
+<p>In <strong>Temperature</strong>, use Medium at 0, 0.8, then 2. Point to the first choice. Higher temperature spreads the probability across alternatives. At zero the highest-scoring token always wins. Fixed prompts and seeds keep comparisons legible. The bars in the playground scale to the biggest displayed probability, so use the printed percentages for comparisons.</p>
+<h3>4. Follow the last word</h3>
+<p>In <strong>Attention &amp; memory</strong>, switch layers and heads. Highlight a strong connection, then ask if that proves a character remembered a color. Read the actual forced-choice results below it. Compare the earlier and later owner columns in Report.html. A model could be right half the time just by choosing the most recent color.</p>
+<h3>5. Take a suggestion from the room</h3>
+<p>In <strong>Live writing</strong> start with Medium, 40 new tokens, temperature 0.8, k = 50 and seed 17. Ask for a character, object and place. Keep that prompt, change only the seed, then try k = 1. For a slow laptop choose Small. If the server fails, reopen the offline playground. Live generation may differ across PyTorch versions.</p>
+<pre><code class="language-bash">python generate.py runs/medium/16384.pt &quot;Once upon a time, a shy dragon&quot; --seed 17
+</code></pre>
+<h2>Teaching boundaries</h2>
+<p>The token and ID example uses the GPU tokenizer. The notebook then switches to an eight-word classroom vocabulary so every value fits on screen. The arrows, toy scores and one-weight curve illustrate mechanics. Charts, story outputs, head weights and the measured batch comparison come from the included experiments. Encoded punctuation and incomplete bytes can appear in raw samples. Preserve them when discussing cleaning. Never promise factual answers, classroom-safe unreviewed generation or a general scaling law from three models.</p>
+</body></html>

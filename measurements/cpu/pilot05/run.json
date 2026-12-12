@@ -1,0 +1,30 @@
+{
+  "config": {
+    "vocab": 2048,
+    "context": 128,
+    "layers": 3,
+    "width": 128,
+    "heads": 4
+  },
+  "parameters": 873600,
+  "rows": 16,
+  "seed": 42,
+  "steps": 96,
+  "peak": 0.003,
+  "torch": "2.10.0+cu128",
+  "hardware": "CPU",
+  "precision": "FP32",
+  "peak_bytes": null,
+  "history": [
+    {
+      "step": 96,
+      "tokens": 196608,
+      "train": 5.723836898803711,
+      "val": 5.261970043182373,
+      "lr": 0.0003000000000000001,
+      "grad": 0.7293051481246948,
+      "speed": 18626,
+      "seconds": 10.783413065000104
+    }
+  ]
+}

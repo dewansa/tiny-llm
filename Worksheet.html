@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>One word ahead · Student sheet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}body{background:#f6f5ed;color:#183435;max-width:850px;margin:2em auto;padding:0 2em;font:17px/1.45 system-ui,sans-serif}
+h1,h2{font:400 2.7em/1.08 Georgia,serif;letter-spacing:-.03em;margin:.25em 0}h2{font-size:1.55em;color:#0f6256;margin:.7em 0 .2em}p{margin:.3em 0}
+small{font:600 .8em monospace;letter-spacing:.09em;color:#0f6256}header{display:flex;align-items:center;justify-content:space-between}
+table{width:100%;border-collapse:collapse;margin:.5em 0}td,th{padding:.3em .5em;text-align:left;border:1px solid #92aaa6}td:first-child{width:45%}
+input[type=text],textarea{display:block;resize:none;width:100%;border:0;border-bottom:1px solid #93aaa9;background:transparent;color:#00272c;font:inherit}
+button{padding:.65em .9em;border:none;background:#126e63;color:white;border-radius:4px;cursor:pointer}section{break-inside:avoid}
+@page{margin:14mm;size:auto}@media print{body{margin:0;padding:0;background:white;font-size:10.5pt;line-height:1.25}h2{font-size:1.42em;margin-top:.45em}td,th{padding:.2em .45em}textarea{height:2.65em}button{display:none}h1{font-size:2.35em}input,textarea{font:inherit}}
+</style></head>
+<body><header><small>STUDENT LAB &nbsp; / &nbsp; TINYSTORIES</small><button onclick="window.print()">Print or save PDF</button></header>
+<h1>One word ahead</h1>
+<p>Write your prediction before the reveal. Keep it even if you change your mind.</p>
+<section><h2>1. What can “saw” see?</h2>
+<p>Lily saw a red ball. &nbsp; &nbsp; Tom saw a blue kite.</p>
+<p>Circle the words that “saw” can read in the first sentence. If we replace “red” with “green,” should its next-word scores change? Explain.</p>
+<textarea rows="2" aria-label="Mask prediction"></textarea></section>
+<section><h2>2. Which model wins?</h2>
+<p>Choose Small, Medium or Large in each row. Can a slow reader finish first?</p>
+<table><tr><th>Question</th><th>My prediction</th><th>Observed winner</th></tr>
+<tr><td>Who processes the most tokens per second?</td><td><input aria-label="Speed prediction" type="text"></td><td><input aria-label="Speed result" type="text"></td></tr>
+<tr><td>Who needs the fewest tokens to reach loss 2?</td><td><input aria-label="Token prediction" type="text"></td><td><input aria-label="Token result" type="text"></td></tr>
+<tr><td>Who reaches loss 2 in the least time?</td><td><input aria-label="Time prediction" type="text"></td><td><input aria-label="Time result" type="text"></td></tr></table></section>
+<section><h2>3. Diagnose two suspicious scores</h2>
+<p>Run A predicts almost every word in a new story correctly. What would you change in a sentence to check whether it can peek ahead?</p>
+<textarea rows="2" aria-label="Run A test"></textarea>
+<p>Run B makes almost no errors during practice but fails on new text. What should we inspect about its practice material?</p>
+<textarea rows="2" aria-label="Run B diagnosis"></textarea></section>
+<section><h2>4. Vote before you know the sizes</h2>
+<p>Which story reads most naturally? Which one makes the most sense? Underline a phrase that changed your vote or quote it here.</p>
+<textarea rows="2" aria-label="Story vote"></textarea></section>
+<section><h2>5. Exit ticket</h2>
+<p>What supplies the right answer during pretraining? Give one reason you might choose a smaller model.</p>
+<textarea rows="2" aria-label="Exit ticket"></textarea></section>
+</body></html>

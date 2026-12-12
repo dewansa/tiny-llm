@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>One word ahead • Training a Transformer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#f5f2e9;--dim:#adc1cb;--mint:#6be0c0;--gold:#ffbe83;--blue:#91bafb;--rose:#ff898a;--bg:#0b151e}
+*{box-sizing:border-box}body{margin:0;background:#050c12;color:var(--ink);font:18px/1.4 system-ui,sans-serif;overflow:hidden}
+main{position:absolute;inset:0;margin:auto;width:min(100vw,177.77778vh);height:min(56.25vw,100vh);container-type:inline-size;background:radial-gradient(ellipse at 68% 52%,#112737 0%,var(--bg) 68%);overflow:hidden}
+header{position:absolute;top:4.4%;left:5.3%;right:5.3%;display:flex;justify-content:space-between;color:var(--mint);font:1.08cqw/1.4 monospace;letter-spacing:.11em;text-transform:uppercase}
+header span:last-child{color:var(--dim);letter-spacing:.04em}
+#text{position:absolute;top:10.2%;left:5.3%;width:89.4%}
+h1{font:normal 3.95cqw/1.06 Georgia,serif;letter-spacing:-.038em;margin:0}h1 i,.mint{color:var(--mint)}p{margin:0}#sub{font-size:1.65cqw;line-height:1.34;color:var(--dim);margin-top:.85cqw;max-width:88cqw}
+#art{position:absolute;left:4%;top:27.5%;width:92%;height:55%;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#art>svg{width:100%;height:100%;overflow:visible}svg text{font-family:system-ui,sans-serif}svg .serif{font-family:Georgia,serif}svg .mono,.mono{font-family:ui-monospace,monospace}
+#tools{position:absolute;bottom:9.5%;left:5.3%;right:5.3%;display:flex;gap:1.3cqw;align-items:center;font-size:1.48cqw;min-height:3.6cqw}
+footer{display:flex;position:absolute;bottom:2.2%;left:5.3%;right:5.3%;justify-content:space-between;align-items:center;color:var(--dim);font-size:1.13cqw}
+button,select{font:inherit;color:var(--ink);background:#122936;border:1px solid #405564;padding:.36em .85em;border-radius:.38em;cursor:pointer}
+button:hover,button.selected{color:var(--bg);background:var(--mint);border-color:var(--mint)}
+input{accent-color:var(--mint);width:25cqw;cursor:pointer}label{display:flex;align-items:center;gap:1.2cqw}
+footer button{background:none;border:0;color:var(--dim);padding:.2em .55em}footer div{display:flex;gap:.4em}
+#progress{position:absolute;bottom:0;height:.23cqw;background:var(--mint);transition:width .25s}dialog{border:1px solid #486371;border-radius:12px;background:#11222e;color:var(--ink);max-width:min(900px,90vw);width:85vw;font-size:clamp(15px,1.6vw,24px);line-height:1.5;padding:2em}dialog::backdrop{background:#000a}dialog button{font-size:.85em}dialog h2{font:normal 1.55em Georgia;margin-top:0}dialog .jump{display:block;text-align:left;width:100%;background:none;border:0;border-bottom:1px solid #345}dialog .jump:hover{background:#204151;color:var(--mint)}
+.enter{animation:appear .48s both}.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .85s ease both}.move{animation:move .55s ease-out both}.bar{transform-box:fill-box;transform-origin:left;animation:grow .7s ease both}.lift{animation:lift .65s both}
+@keyframes appear{from{opacity:0;transform:translateY(8px)}}@keyframes draw{to{stroke-dashoffset:0}}@keyframes move{from{opacity:0;transform:translate(var(--dx),var(--dy))}}@keyframes grow{from{transform:scaleX(0)}}@keyframes lift{from{transform:translateY(86px);opacity:0}}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:5cqw;width:96%;align-items:center;font-size:1.8cqw}
+.quote{font:normal 2.34cqw/1.36 Georgia,serif;overflow-wrap:anywhere}.label{font:1.23cqw monospace;color:var(--mint);margin-bottom:1cqw;letter-spacing:.05em}.code{font:1.8cqw/1.65 monospace;white-space:pre}.big{font:normal 4.6cqw Georgia;color:var(--mint)}
+.accent{color:var(--gold)}.faint{color:var(--dim)}.reveal{animation:appear .5s both}
+table{border-collapse:collapse;width:96%;font-size:1.78cqw;font-variant-numeric:tabular-nums}td,th{padding:.54em .5em;border-bottom:1px solid #354854;text-align:right}td:first-child,th:first-child{text-align:left}th{font-weight:500;color:var(--dim);font-size:.87em}tr.last td{border-bottom:0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;stroke-dashoffset:0!important}}
+</style></head><body>
+<main>
+<header><span id="part"></span><span id="num"></span></header><div id="text"><h1 id="title"></h1><p id="sub"></p></div>
+<div id="art"></div><div id="tools"></div>
+<footer><div><button id="toc">Contents</button><button id="notes">Notes · N</button><button id="replay">Replay · R</button><button id="full">Full screen · F</button></div><div><button id="prev">← Back</button><button id="next">Next →</button></div></footer>
+<div id="progress"></div></main><dialog id="modal"><button style="float:right" onclick="this.parentElement.close()">Close</button><div id="details"></div></dialog>
+<script>
+const D=__RESULTS__, M=D.models, sizes=['small','medium','large'],S=M.small,L=M.large,A=M.medium,
+$=id=>document.getElementById(id), F='#f5f2e9',G='#6be0c0',Y='#ffbe83',B='#91bafb',P='#ff898a',Q='#adc1cb',K='#0b151e',line='#39505e',colors=[G,Y,B];
+const fmt=x=>x.toLocaleString('en-US'),prob=x=>(100*x).toFixed(1)+'%',esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),nms=['Small','Medium','Large'];
+const arr=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join(''),del=(s)=>`style="animation-delay:${s}s"`;
+const t=(x,y,s,c=F,z=28,a='middle',cls='')=>`<text x="${x}" y="${y}" font-size="${z}" fill="${c}" text-anchor="${a}" class="${cls}">${esc(s)}</text>`,
+ln=(x,y,u,v,c=line,w=2)=>`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${c}" stroke-width="${w}"/>`,
+box=(x,y,w,h,c,r=6,o=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" opacity="${o}"/>`,
+dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`,
+flow=(d,c=G,w=3,delay=0,tip=false)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" class="draw" pathLength="1" ${del(delay)} ${tip?'marker-end="url(#tip)"':''}/>`,
+path=(x,y,u,v,c=G,delay=0)=>flow(`M${x},${y} L${u},${v}`,c,3,delay,true),
+pop=(s,d=0,dx=0,dy=12)=>`<g class="move" style="animation-delay:${d}s;--dx:${dx}px;--dy:${dy}px">${s}</g>`,
+word=(x,y,s,c=G,w=142)=>box(x-w/2,y-34,w,64,c,9,.16)+t(x,y+9,s,c,32,'middle','serif'),
+bar=(x,y,w,h,c,d=0)=>`<g class="bar" ${del(d)}>${box(x,y,w,h,c,3)}</g>`;
+function canvas(content){$('art').innerHTML=`<svg viewBox="0 0 1320 442" role="img" aria-label="${esc($('title').textContent)}"><defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>${content}</svg>`}
+function table(head,rows){$('art').innerHTML='<table><thead><tr>'+head.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,i)=>`<tr class="reveal ${i===rows.length-1?'last':''}" ${del(.12*i)}>`+row.map(s=>'<td>'+s+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function pair(left,right){$('art').innerHTML=`<div class="split"><div class="enter">${left}</div><div class="enter" ${del(.32)}>${right}</div></div>`}
+function input(label,min,max,value,step,render){
+ $('tools').innerHTML=`<label>${label}<input id="slider" type="range" min="${min}" max="${max}" value="${value}" step="${step}"></label><span class="mint" id="read"></span>`;
+ let draw=()=>{$('read').textContent=render(+$('slider').value)||''};$('slider').oninput=draw;draw()
+}
+function choices(labels,draw,initial=0){
+ $('tools').innerHTML=labels.map(x=>`<button>${x}</button>`).join('');
+ let buttons=[...$('tools').children];function set(i){buttons.forEach((b,j)=>b.classList.toggle('selected',i===j));draw(i)}
+ buttons.forEach((b,i)=>b.onclick=()=>set(i));set(initial)
+}
+function matrix(x,y,rows,cols,cell,fn,delay=0){return arr(rows,r=>arr(cols,c=>pop(box(x+c*cell,y+r*cell,cell-4,cell-4,...fn(r,c)),delay+.025*(c+r))))}
+const slides=[];let section='';
+const slide=(head,sub,art,note,ask='')=>slides.push({section,head,sub,art,note,ask});
+const head=(x,y,s,c=Q)=>t(x,y,s,c,23,'middle','mono');
+const final=n=>M[n].snapshots.at(-1);
+section='01    /    The prediction game';
+slide('Can a computer learn to <i>tell a story?</i>','Start with random numbers. Give them one job. Predict the next piece of text.',()=>{
+let a=t(64,227,'Lily opened the',F,64,'start','serif')+t(666,226,'…',G,68,'middle','serif');
+for(let i=0;i<5;i++){let y=52+i*83,c=[B,G,Y,B,G][i];a+=flow(`M730 210 C840 210 863 ${y} 995 ${y}`,c,[2,8,5,1.5,3][i],.28+i*.12)+pop(t(1034,y+13,['door','box','book','umbrella','window'][i],c,43,'start','serif'),.78+i*.13, -20,0)}
+canvas(a)},'Give everyone ten seconds to write a continuation. Collect three different endings. Why can several answers sound right? These branches are suggestions, with no measured weights.','Which word did you choose?');
+slide('One story gives us many questions','Cover the rest of the sentence. Make a guess, uncover the answer, then move one place to the right.',()=>{
+let w=['Lily','saw','a','red','ball','.'];input('Words visible',1,5,2,1,n=>{
+ canvas(arr(6,i=>pop(word(143+205*i,138,i<n?w[i]:i===n?'?':'·',i<n?G:i===n?Y:Q,174),.06*i))+
+ path(143+205*n,200,143+205*n,273,Y,.35)+pop(word(143+205*n,325,w[n],Y,174),.82,0,-34)+head(660,423,'The story itself supplies the answer.'));return `Question ${n} of 5`})},'The model never gets told what a noun is. Moving the text one step gives us the labels. Compare this with paying a human to label every picture.');
+slide('What does the model get to read?','TinyStories contains short, synthetic children’s stories. Simple language makes early progress easy to hear.',()=>{
+pair('<div class="label">TRAINING POOL AFTER DEDUPLICATION</div><div class="big">'+fmt(D.manifest.splits.train.stories)+'</div><p>stories available for learning</p><br><p class="faint">Each model reads the same first 268.4 million tokens.</p>',
+'<div class="label">TWO SEPARATE CHECKS</div><p class="quote"><span class="accent">2,000 validation stories</span><br>Which settings should we try?</p><br><p class="quote"><span class="mint">2,000 test stories</span><br>How well did the final models do?</p>')},
+'Source: Eldan & Li, TinyStories (2023), arXiv 2305.07759. We use the first three original training shards, strip exact duplicates and shuffle before splitting. For speed we score fixed prefixes of both holdouts. Similar stories can still occur. Ask what is missing from a corpus of synthetic stories.','Would this be a good way to learn medicine?');
+slide('How do letters become tokens?','Byte-pair encoding starts with tiny pieces. It repeatedly joins a frequent neighboring pair.',()=>{
+const states=[[['p','l','a','y'],['p','l','a','y','s'],['p','l','a','y','e','d']],[['pl','a','y'],['pl','a','y','s'],['pl','a','y','e','d']],[['pla','y'],['pla','y','s'],['pla','y','e','d']],[['play'],['play','s'],['play','e','d']]];
+choices(['Start with bytes','Join p + l','Join pl + a','Join pla + y'],n=>{
+canvas(arr(3,r=>{let x=87;return states[n][r].map((s,i)=>{let w=s.length*114;let shape=pop(word(x+w/2,93+r*119,s,i===0?G:F,w-9),.1*r,i===0?-16:0,0);x+=w;return shape}).join('')})+ln(870,38,870,379)+head(1090,124,'Toy vocabulary')+t(1090,214,[15,12,9,6][n]+' pieces',Y,48)+t(1090,276,'Same three words',Q,27))})
+},'Several pairs tie in this toy corpus. We choose one legal order. Our actual tokenizer learns byte merges inside pre-tokenized chunks from 12,000 training stories. Unseen text can always be represented using bytes.');
+slide('A familiar word can split four ways','Our 4,096-piece vocabulary learned “shiny” as one piece. A dot marks a space.',()=>{
+const w=['Lily','·found','·a','·shiny','·se','as','he','ll','.'],ids=[342,592,259,975,441,602,257,306,14];
+canvas(t(660,64,'Lily found a shiny seashell.',F,54,'middle','serif')+arr(9,i=>{
+let x=96+141*i,c=i>=4&&i<8?Y:G;return pop(word(x,190,w[i],c,132),.08*i,0,-48)+path(x,238,x,285,c,.64+.045*i)+pop(t(x,343,ids[i],c,30,'middle','mono'),1+.055*i)
+})+head(660,424,'IDs are addresses in a lookup table. Their numerical order has no meaning.'))
+},'This is exact output from the training tokenizer. Try the same sentence in the notebook. Why might “Lily” at the beginning and “ Lily” in the middle get different IDs?');
+section='02    /    Following one batch';
+slide('Slide the answers one place to the left','A batch is a stack of examples. Each row keeps its own story. Each column gives one next-token prediction.',()=>{
+choices(['Read two stories','Shift the targets'],n=>{
+let a='';[['Lily','saw','a','red','ball'],['Tom','saw','a','blue','kite']].forEach((words,r)=>{
+let y=70+r*222;a+=t(172,y+8,'Input '+(r+1),Q,25,'end');a+=arr(5,i=>word(302+213*i,y,words[i],i===4&&n?Q:G,180));
+if(n)a+=t(172,y+103,'Target',Y,25,'end')+arr(4,i=>pop(word(302+213*i,y+94,words[i+1],Y,180),.1*i,213,-94))})
+canvas(a)})},'Use tensor_lab.py cells 1 and 2. In the second view the grey word is only a target. Both x and y have shape [2, 4]. Eight loss terms come from two rows.','What stops the first seat from reading the second?');
+slide('How big is one update?','The GPU grades many guesses together. We keep each row short enough to fit the model’s context window.',()=>{
+input('Rows in the batch',0,4,3,1,i=>{let b=[8,16,32,64,128][i],n=b*256;
+canvas(head(367,40,'256 positions per row')+arr(Math.min(32,b),r=>bar(99,64+r*9,540,6,r%2?B:G,r*.018))+head(367,400,b<=32?b+' rows':b+' rows  ·  first 32 shown')+
+t(972,133,b+' × 256',F,54)+t(972,241,fmt(n),Y,84)+t(972,301,'next-token guesses',Q,32));return b===64?'64 rows in our main runs':b+' rows'})},'Each row has 256 input IDs and 256 shifted labels. The stream includes an end-of-story marker. Windows may cross story boundaries. Context is the maximum number of pieces visible at once.');
+slide('A token gets a vector and a position','Look up a row of numbers for the word. Add another row for where it sits. The result has the same width.',()=>{
+const values=[[.2,-.3,.4,.1,-.2,.1],[.1,.2,-.1,.2,-.1,.4],[.3,-.1,.3,.3,-.3,.5]];
+let a=arr(3,r=>{let y=78+r*130;return t(350,y+9,['“saw”','Position 1','Starting vector'][r],r===2?G:F,33,'end')+arr(6,i=>{
+let v=values[r][i],x=457+i*133;return pop(box(x-55,y-41,111,79,v<0?Y:B,6,.16+Math.abs(v)*.8)+t(x,y+10,v.toFixed(1),F,31,'middle','mono'),.45*r+.07*i,0,r===2?-124:0)})});
+canvas(a+t(391,159,'+',Q,36)+ln(395,274,1180,274)+head(660,432,'Illustrative values  ·  the real medium model uses 384 features per token'))},
+'Open cell 3. An embedding is a learned table of numbers. Position vectors also learn. No single feature needs to correspond to a named property like color.','Do the two copies of “saw” differ yet?');
+slide('The same word starts in the same place','Only the first word changes what “saw” can read. The future color and object are still hidden.',()=>{
+choices(['Before attention','After attention'],n=>{
+let a='';for(let r=0;r<2;r++){let y=93+209*r;
+a+=word(132,y,r?'Tom':'Lily',r?Y:G)+word(354,y,'saw',F)+path(450,y,551,y,B)+arr(8,j=>{
+let v=D.trace[n][r][j],h=Math.abs(v)*1170;return pop(box(583+j*76,y-(v>0?h:0),52,h,v>0?B:Y,3),.045*j)})+ln(570,y,1200,y,Q);
+if(n)a+=flow(`M132 ${y-39} Q245 ${y-124} 354 ${y-39}`,r?Y:G,3,0,true)}
+canvas(a+head(660,430,n?'The vectors now differ. Look at the exact difference in cell 6.':'Actual values from our eight-feature notebook model.'))})},
+'The difference starts small with random weights. Vectors for the two names differ before attention. After attention the two saw vectors also differ. Change only the future words and test again.');
+
+section='03    /    Inside a Transformer';
+slide('What happens inside one block?','Each block passes information between positions, then updates each position separately. Both steps preserve the shape.',()=>{
+choices(['Follow the input','Mix across words','Update each word','Repeat the block'],n=>{
+let a='',xs=[135,475,815,1155],labels=['Vectors','Attention','Feed-forward','Next block'];
+xs.forEach((x,i)=>{
+let c=i<=n?[G,B,Y,G][i]:line;a+=t(x,64,labels[i],c,29)+matrix(x-104,111,5,6,36,(r,j)=>[c,4,i<=n?.22+.76*Math.abs(Math.sin((r+2)*(j+1)*.7+i)): .38],.08*i);
+if(i>0)a+=path(x-215,196,x-125,196,c,.2*i)});
+canvas(a+head(660,373,['Each row represents one token.','Rows can read earlier rows.','Every row uses the same small network.','The medium model repeats this calculation six times.'][n]))
+})},'Open model.py and read Block.forward. The two additions are shortcuts. A normalization layer prepares the input to each branch. The diagrams are schematic. Each block learns its own weights.');
+slide('Can this position see the answer?','The causal mask lets each token use itself and its past. The crossed-out cells cannot contribute.',()=>{
+let words=['Lily','saw','a','red','ball'];input('Reading position',1,5,2,1,k=>{
+let r=k-1,a=arr(5,i=>t(253+i*75,49,words[i],i<=r?G:Q,27)+t(182,110+70*i,words[i],i===r?Y:Q,28,'end'));
+a+=arr(5,i=>arr(5,j=>{let c=j<=i?G:Q,x=253+j*75,y=102+i*70;return box(x-32,y-31,64,60,c,5,i===r&&j<=i?.7:j<=i?.22:.06)+t(x,y+9,j<=i?'✓':'×',i===r&&j<=i?K:c,25)}));
+a+=t(909,103,'“'+words[r]+'” can read',Y,37)+arr(k,i=>pop(word(746+(i%3)*167,192+Math.floor(i/3)*89,words[i],G,150),.09*i))+t(915,379,k<5?'Hidden next word  ·  '+words[k]:'Next target  ·  period',Q,25);
+canvas(a);return 'Row '+k})},'Read across one row. In code we replace forbidden scores with negative infinity before softmax. Jump to cell 11 to change only the last input and prove that earlier outputs stay fixed.','Which square leaks tomorrow’s answer if we unmask it?');
+slide('How does one word choose what to read?','The query asks a question. Keys provide comparison points. Values carry the information that gets mixed.',()=>{
+choices(['1   Compare','2   Turn scores into shares','3   Mix the values'],n=>{
+let a=word(160,217,'red',Y,146)+head(160,303,'Query');
+let labels=['Lily','saw','a','red'],shares=[.1,.2,.1,.6],values=[2,4,1,8];
+for(let j=0;j<4;j++){let y=58+j*107;a+=flow(`M250 216 Q331 216 457 ${y}`,B,n?shares[j]*14+1:2,.06*j)+word(551,y,labels[j],B,142)+pop(t(733,y+9,n?prob(shares[j]):[0,.69,0,1.79][j],G,31),.25+j*.08);
+if(n>1)a+=pop(t(886,y+9,'× '+values[j],F,32)+flow(`M947 ${y} Q1037 ${y} 1109 216`,G,shares[j]*10+1),.25+j*.07)}
+if(n===2)a+=pop(t(1190,230,'5.9',Y,56),1);
+if(n<2)a+=t(1050,196,n?'Total share':'Match scores',F,35)+t(1050,259,n?'100%':'Toy example',G,33);
+canvas(a)})},'These are rounded toy scores. The actual comparison is a scaled dot product. A single-feature value makes the weighted sum visible: 0.2 + 0.8 + 0.1 + 4.8 = 5.9. In our medium model a value has 64 features.','Which source contributes the most?');
+slide('More heads divide the same width','With 384 features per token, changing the head count changes how many features each head receives.',()=>{
+choices(['3 heads','6 heads'],i=>{
+let h=i?6:3,w=1128/h;
+canvas(head(660,45,'ONE TOKEN  /  384 FEATURES')+arr(24,j=>box(96+j*47,88,44,48,B,3,.7))+
+arr(h,j=>pop(box(96+j*w,222,w-6,80,colors[j%3],6,.22)+t(96+(j+.5)*w,273,384/h,colors[j%3],36),.06*j,0,-119))+
+t(660,395,h+' parallel comparisons × '+384/h+' features',F,38))
+})},'The query, key, value and output matrices have the same total dimensions in both pilots. Each head makes its own mixing pattern. Heads do not come with assigned jobs. Inspect actual weights in the playground.');
+slide('Keep a path for the original information','A residual connection adds the new message to what was already there. This also gives feedback a short path backward.',()=>{
+let a=word(123,241,'x',G,124)+path(209,240,1075,240,G)+flow('M280 240 L280 90 L464 90',B,3,.15,true)+word(553,92,'Normalize',B,176)+path(650,90,745,90,B,.3)+word(854,92,'Attention',B,194)+flow('M965 90 L1108 90 L1108 204',B,3,.52,true)+dot(1108,240,31,G)+t(1108,251,'+',K,38)+path(1152,240,1265,240,G,.8);
+canvas(a+pop(t(660,363,'x  +  attention(normalize(x))',F,37,'middle','mono'),.8))},
+'LayerNorm rescales the features of a single token using their mean and spread, then learns a scale and offset. The shortcut carries the original vector forward. Compare with the no-residual experiment in the appendix.');
+slide('Each position has a private calculation','The same feed-forward network expands, transforms and compresses each token. It never looks sideways at another word.',()=>{
+let a='';[4,16,4].forEach((count,i)=>{let x=[160,660,1160][i],c=colors[i];a+=head(x,42,['384 features','1,536 features + GELU','384 features'][i]);a+=arr(count,j=>{let y=74+j*313/(count-1);
+let wires=i===1?arr(4,k=>flow(`M175 ${74+k*313/3} L647 ${y}`,'#33556b',1.6,.02*j)+flow(`M673 ${y} L1145 ${74+k*313/3}`,'#405659',1.6,.55+.02*j)):'';
+return wires+pop(dot(x,y,i===1?8:13,c),.35*i+.02*j)})});canvas(a+head(660,437,'A small drawing of the 4× expansion in each block'))},
+'GELU is a smooth nonlinear gate. Without a nonlinearity two linear layers would collapse into a single linear layer. This part uses about twice the matrix parameters of the attention projections. See cell 7.');
+slide('Turn a vector into a guess','The last vector is compared with every row of the same token table we used at the start. Softmax turns the scores into probabilities.',()=>{
+let s=final('medium').samples[2];let w=s.best.slice(0,5);canvas(t(315,165,'The little girl',F,59,'middle','serif')+t(315,232,'was very …',F,59,'middle','serif')+head(315,338,'Medium model  /  saved sample')+ln(612,34,612,395)+arr(5,i=>t(813,83+i*73,w[i][0],Q,28,'end')+bar(838,57+i*73,w[i][1]/w[0][1]*296,31,G,.11*i)+pop(t(1163,83+i*73,prob(w[i][1]),F,28,'start'),.18+i*.1)))},
+'The bars use the actual first-token sampling distribution at temperature 0.8 after keeping the top 50. During training the loss uses all 4,096 raw scores and temperature 1. The table is tied, so learning affects reading and scoring.','Should we always pick the most likely piece?');
+section='04    /    Learning from mistakes';
+slide('A confident mistake costs more','Loss measures surprise. Give the right answer a bigger probability and its penalty goes down.',()=>{
+input('Chance of the answer',1,100,10,1,v=>{
+const p=v/100,loss=-Math.log(p),X=u=>120+u*675,Y0=u=>360-u*65;let d=arr(100,i=>(i?'L':'M')+X((i+1)/100)+' '+Y0(-Math.log((i+1)/100))+' ');
+canvas(ln(120,38,120,360,Q)+ln(120,360,820,360,Q)+arr(5,i=>t(94,Y0(i)+9,i,Q,23,'end')+ln(120,Y0(i),795,Y0(i)))+arr(5,i=>t(X(i/4),400,i*25+'%',Q,23))+
+t(120,25,'Loss in nats',Q,23,'start')+`<path d="${d}" fill="none" stroke="${G}" stroke-width="5"/>`+ln(X(p),360,X(p),Y0(loss),Y,3)+dot(X(p),Y0(loss),11,Y)+t(1073,121,'Penalty for this token',Q,28)+t(1073,232,loss.toFixed(2),Y,86)+t(1073,309,'−log('+p.toFixed(2)+')',F,32,'middle','mono'));return v+'%'})},
+'The natural logarithm is optional. Walk from 10% to 1% and back. A model spreading probability evenly over 4,096 outcomes gets loss about 8.32. Cross-entropy averages this surprise over all target positions.','What happens when a model gives the right word only 1%?');
+slide('Backpropagation sends feedback upstream','Each operation tells the previous one how a small change would affect the loss. The weights have not changed yet.',()=>{
+choices(['Forward pass','Send gradients back','Update the weights'],n=>{
+let a='';let names=['Embedding','Block 1','Block 2','Scores','Loss'];
+for(let i=0;i<5;i++){let x=138+261*i;a+=pop(word(x,155,names[i],i===4?Y:G,203),.12*i);
+if(i<4)a+=path(x+107,155,x+150,155,G,.09*i);if(n>0&&i<4)a+=path(x+259,254,x+8,254,Y,.18*(3-i))+pop(t(x,306,['∂L/∂E','∂L/∂W₁','∂L/∂W₂','∂L/∂s'][i],Y,27,'middle','mono'),.2*(3-i));}
+canvas(a+t(660,395,['loss = loss_for(model(x), y)','loss.backward()','optimizer.step()'][n],n===2?G:F,38,'middle','mono')+(n===2?arr(3,i=>pop(t(138+261*i,76,'edited',G,25),.8+.15*i)):''))})},
+'Each gradient says how sensitive the loss is to that number locally. Shared parameters receive contributions from all uses. Show the assertion in cell 9 before calling optimizer.step. Explain zero_grad before the next batch.');
+slide('Watch one weight change','A toy model has one number to adjust. The slope tells us which way to move. The learning rate sets the jump size.',()=>{
+input('Learning rate',.05,1.1,.25,.05,lr=>{
+let x=-1.6,pts=[x];for(let i=0;i<5;i++){x-=lr*2*x;pts.push(x)}
+let X=u=>490+u*107,H=u=>380-u*u*19;
+let d=arr(81,i=>(i?' L':'M')+X(-4+i/10)+' '+H((-4+i/10))+' ');
+canvas(ln(50,380,940,380,Q)+ln(490,40,490,380,line)+`<path d="${d}" stroke="${B}" stroke-width="4" fill="none"/>`+
+arr(6,i=>{let x=pts[i],p=pts[i-1];return (i?flow(`M${X(p)} ${H(p)} L${X(x)} ${H(x)}`,Y,2.8,.32*i):'')+pop(dot(X(x),H(x),i===5?11:7,i===5?G:Y),.32*i)})+
+t(490,424,'Weight',Q,25)+t(50,49,'Loss',Q,25,'start')+t(1110,133,'After five steps',Q,29)+t(1110,214,(x*x).toFixed(3),G,62)+head(1110,272,'loss = weight²'));return lr.toFixed(2)})},
+'Compare 0.05, 0.5 and 1.1. With a large rate we can overshoot and climb. This plot uses plain gradient descent on a toy function. AdamW in our real run also tracks the average and scale of recent gradients.');
+slide('The training loop fits on one screen','Each pass makes a prediction, measures the error and changes the weights. Then we take a fresh batch.',()=>{
+const code=['x, y = batch(...)','opt.zero_grad(set_to_none=True)','scores = model(x)','loss = loss_for(scores, y)','loss.backward()','clip_grad_norm_(model.parameters(), 1.)','opt.step()'];
+let hints=['Read 64 rows of 256 pieces.','Clear the previous feedback.','Make 16,384 predictions.','Average the surprise.','Compute a gradient for each weight.','Limit a large combined gradient.','Let AdamW edit the weights.'];
+input('Line',1,7,3,1,k=>{canvas(arr(7,i=>box(35,21+57*i,814,52,i===k-1?G:K,6,i===k-1?.14:0)+t(57,57+i*57,code[i],i===k-1?G:Q,28,'start','mono'))+ln(873,26,873,409)+t(1092,155,'Step '+k,Y,37)+wrap(hints[k-1],1092,225,24,29));return 'train.py  /  fit'})},
+'Open train.py in the editor. A batch is contiguous in the shuffled training stream. Point out the training mode, validation with gradients off, BF16 autocast, AdamW and clipping. AdamW applies weight decay separately.','Which line actually changes the model?');
+function wrap(s,x,y,count,z=30,c=F){let rows=[''];for(let w of s.split(' ')){if(rows.at(-1).length+w.length>count)rows.push('');rows[rows.length-1]+=w+' '}return rows.map((l,i)=>t(x,y+i*1.32*z,l.trim(),c,z)).join('')}
+
+section='05    /    Using the GPU well';
+slide('Why can the GPU train so many words at once?','Training sees the whole text with a mask. When writing, each new token must arrive before the next guess.',()=>{
+let w=['Lily','saw','a','red','ball','.'];
+canvas(head(182,83,'TRAINING')+head(182,289,'WRITING')+arr(6,i=>{let x=378+159*i;return word(x,82,w[i],G,136)+(i<5?path(x,126,x,163,G,.22)+pop(t(x,205,w[i+1],G,29),.48):'')+pop(word(x,291,w[i],Y,136),.39*i,-22,0)+(i<5?flow(`M${x} 331 Q${x+76} 407 ${x+159} 331`,Y,2.5,.39*i,true):'')})+head(720,431,'One shared model  /  two different schedules'))},'Training is teacher forced. Even when the model guesses wrong we supply the true next input. At generation time the model has to live with its own guesses. This explains why a good next-token score can coexist with strange long stories.');
+slide('One update, three ways to fit it in memory','Each recipe processes 16,384 tokens. Smaller groups take more passes before the optimizer can step.',()=>{
+choices(['4 rows at a time','16 rows at a time','64 rows at once'],i=>{
+let b=[4,16,64][i],count=64/b,r=D.bench.results.find(r=>r.batch===b&&r.context===256&&r.attention==='flash');
+canvas(head(386,53,'64 ROWS IN TOTAL')+arr(count,j=>pop(box(65+j*643/count,100,643/count-6,172,G,5,.35+.45*(j%2)),.09*j,-24,0))+
+arr(64,j=>ln(65+10*j,100,65+10*j,272,K,1))+
+t(387,347,count+' pass'+(count===1?'':'es')+' → 1 update',F,36)+ln(767,55,767,381)+
+t(1038,129,fmt(r.median),Y,61)+t(1038,179,'tokens per second',Q,27)+t(1038,285,(r.peak_bytes/1e9).toFixed(2)+' GB',G,53)+t(1038,336,'peak allocated memory',Q,27))
+})},'Gradient accumulation sums feedback over smaller groups. Divide by the number of equal groups to preserve the mean loss. This benchmark uses a fixed synthetic batch, BF16 and FlashAttention on one RTX 4090. Smaller batches reduce the memory needed to hold temporary activations.');
+slide('How much speed can we gain?','Same model, same synthetic tokens, same update size. First change numerical precision, then change how the GPU computes attention.',()=>{
+let rows=D.bench.results.slice(0,3);choices(['Throughput','Peak allocated memory'],n=>{
+let vals=rows.map(r=>n?r.peak_bytes/1e9:r.median);
+canvas(head(723,42,n?'GB ALLOCATED BY PYTORCH':'TRAINING TOKENS PER SECOND')+arr(3,i=>{
+let y=120+115*i;return t(369,y+11,['FP32 · standard','BF16 · standard','BF16 · FlashAttention'][i],F,29,'end')+bar(401,y-22,vals[i]/Math.max(...vals)*665,48,colors[i],.1*i)+t(1110,y+11,n?vals[i].toFixed(2):fmt(vals[i]),colors[i],32,'start','mono')
+})+head(660,434,'RTX 4090  /  64 rows × 256 tokens  /  median of five timings'))})},
+'FP32 uses 32-bit numbers. Mixed precision uses shorter BF16 numbers for eligible operations. FlashAttention tiles the calculation, avoiding a full score matrix in slow memory. It computes the same attention function up to rounding. Timing excludes downloads, tokenization and evaluation. TF32 was disabled for the baseline.');
+slide('How expensive is a longer memory?','Double the length of one sequence and the square of possible connections has four times as many cells.',()=>{
+choices(['128 tokens','256 tokens','512 tokens'],i=>{
+let length=128*(2**i),n=8*2**i,cell=11;
+let r=D.bench.results.find(r=>r.context===length&&r.attention==='flash'&&r.accum===1);
+canvas(matrix(109,37,n,n,cell,(a,b)=>[b<=a?G:Q,1,b<=a?.9:.22])+
+t(285,428,'Each dot covers a 16 × 16 region',Q,22)+t(887,90,fmt(length*length),Y,61)+t(887,137,'scores in a full grid for one head',Q,28)+ln(580,196,1200,196)+t(887,259,r.batch+' rows × '+length+' tokens',F,37)+t(887,325,fmt(r.median)+' tokens/sec',G,39)+head(887,388,'Fixed total of 16,384 tokens'))
+},1)},'The upper triangle is forbidden. A fused implementation can skip some work. At fixed total tokens we halve the number of rows as length doubles, so total full-grid work only doubles. Other layers and hardware also matter. This is why throughput here changes far less than fourfold.');
+section='06    /    Running the experiment';
+function chart(lines,opts){
+const {xmin=0,xmax,ymin,ymax,xlabel,ylabel='Validation loss',xticks,yticks,format=x=>x.toFixed(1)}=opts;
+let X=x=>129+935*(x-xmin)/(xmax-xmin),V=y=>353-282*(y-ymin)/(ymax-ymin);
+let a=t(128,35,ylabel,Q,24,'start')+yticks.map(v=>ln(129,V(v),1064,V(v))+t(102,V(v)+8,format(v),Q,22,'end')).join('')+xticks.map(v=>t(X(v),388,Number(v.toFixed(2)),Q,22)).join('')+t(597,433,xlabel,F,25);
+for(let [j,l] of lines.entries()){
+let d=l.points.map(([x,y],i)=>(i?' L':'M')+X(x)+' '+V(y)).join('');
+a+=`<g clip-path="url(#plot)">${flow(d,l.c,4,.17*j)}</g>`+ln(1104,96+54*j,1133,96+54*j,l.c,5)+t(1146,104+54*j,l.name,l.c,24,'start');
+let last=l.points.at(-1);if(last[0]<=xmax&&last[1]<=ymax&&last[1]>=ymin)a+=pop(dot(X(last[0]),V(last[1]),6,l.c),.85+.15*j)}
+canvas('<defs><clipPath id="plot"><rect x="126" y="68" width="943" height="289"/></clipPath></defs>'+a)}
+slide('Which settings deserve a long run?','Our short trials vary the peak learning rate and the number of heads. Two random starts give each combination a second chance.',()=>{
+let grid=D.screen.results;
+let vals=[.0003,.0006,.001].map(lr=>[6,3].map(h=>grid.filter(r=>r.peak===lr&&r.heads===h).reduce((a,r)=>a+r.val,0)/2));
+choices(['Predict first','Reveal mean validation loss'],show=>{
+canvas(head(250,64,'PEAK RATE')+head(621,64,'6 HEADS')+head(1020,64,'3 HEADS')+arr(3,i=>t(250,147+103*i,['0.0003','0.0006','0.0010'][i],F,35,'middle','mono')+arr(2,j=>{
+let x=621+399*j,y=133+103*i,v=vals[i][j];return pop(box(x-175,y-39,350,82,G,5,show?.1+(4.1-v)*1.22:.08)+t(x,y+13,show?v.toFixed(3):'?',show&&i===2?K:F,35,'middle','mono'),show?.16*i+.08*j:0)}))+head(660,431,'12 runs  /  192 updates each  /  lower is better'))})},
+'Every trial sees the same 3,145,728 tokens. Head count changes per-head width while preserving the total. The best tested rate was at the upper edge of the search. A longer run could rank rates differently. The test split stayed out of this decision.','Would you spend the next dollar on head count or step size?');
+slide('Learning rates separate early','These are measured validation curves from the instrumented replay. Both seeds contribute to each line.',()=>{
+choices(['6 heads','3 heads'],n=>{
+let series=[.0003,.0006,.001].map((lr,i)=>{let r=D.pilots.filter(r=>r.peak===lr&&r.config.heads===(n?3:6));return {name:lr.toFixed(4),c:colors[i],points:r[0].history.map((h,k)=>[h.step,(h.val+r[1].history[k].val)/2])}});
+chart(series,{xmax:192,ymin:3.4,ymax:8.6,xticks:[0,32,64,96,128,160,192],yticks:[4,5,6,7,8],xlabel:'Optimizer updates'})})},
+'The pilot replay measures intermediate validation scores separately. Same seeds, tokenizer and stream. GPU rounding can still differ. Warm up for 19 updates, then ease the rate down with cosine decay.','Would the first ten updates tell us enough?');
+slide('Three models read the same stories','We transfer the winning learning rate. We hold each head at 64 features so width and depth can grow together.',()=>{
+table(['Model','Blocks','Width','Heads','Parameters','Tokens read'],sizes.map((n,i)=>{let m=M[n];return [`<span style="color:${colors[i]}">${nms[i]}</span>`,m.config.layers,m.config.width,m.config.heads,fmt(m.parameters),'268.4M']}))},
+'The short screen favored three heads over six by about 0.017 at the best learning rate. For the main comparison we fixed head width at 64 instead. The model sizes differ in more than one dimension. One full run per size cannot establish a universal scaling law.','Which one will reach a loss of 2 first?');
+slide('When is a bigger model worth the wait?','The same measurements tell two stories. Compare the models by tokens processed, then by minutes spent training.',()=>{
+choices(['Tokens read','Training time','Zoom in on the ending'],mode=>{
+let time=mode===1,max=time?Math.ceil(L.history.at(-1).seconds/60):268.435456;
+let lines=sizes.map((n,i)=>({name:nms[i],c:colors[i],points:M[n].history.map(r=>[time?r.seconds/60:r.tokens/1e6,r.val])}));
+chart(lines,{xmax:max,xmin:mode===2?120:0,ymin:mode===2?1.1:1,ymax:mode===2?2.1:4.5,xticks:time?[0,3,6,9,12,15,max].filter((v,i,a)=>v<=max&&a.indexOf(v)===i):mode===2?[120,160,200,240,268]:[0,50,100,150,200,250],yticks:mode===2?[1.2,1.4,1.6,1.8,2]:[1,2,3,4],xlabel:time?'Minutes since each run began':'Millions of training tokens',ylabel:'Validation loss  /  upper tail cropped'})})},
+'The vertical axis is cropped so small differences are visible. Scores near initialization exceed the plot. Elapsed time includes earlier validation and local snapshot writes, but excludes data preparation. Reading the same token count does not mean using equal compute. Compare these observed runs only.');
+slide('Three winners in the same race','Pick a finish line. Each model has a different advantage on this GPU.',()=>{
+choices(['Most tokens per second','Fewest tokens to loss 2','Fastest to loss 2'],k=>{
+let values=sizes.map(n=>{let h=M[n].history, r=h.find(v=>v.val<=2);return k===0?h.at(-1).tokens/h.at(-1).seconds:k===1?r.tokens:r.seconds});
+let best=k===0?Math.max(...values):Math.min(...values);
+canvas(head(680,39,['AVERAGE TOKENS PER SECOND  ↑','TOKENS READ AT THE FIRST RECORDED LOSS ≤ 2  ↓','SECONDS TO THE FIRST RECORDED LOSS ≤ 2  ↓'][k])+arr(3,i=>{let y=124+i*113;return t(237,y+10,nms[i],colors[i],33,'end')+bar(273,y-22,values[i]/Math.max(...values)*652,43,colors[i],.15*i)+t(972,y+11,k===2?values[i].toFixed(1)+' s':fmt(Math.round(values[i])),F,32,'start','mono')+(best===values[i]?pop(t(1230,y+9,'✓',G,34),.64):'')})+head(660,435,'A checkpoint only tells us when we first observed the threshold.'))})},
+'Small processes tokens fastest. Large gets to a validation loss of two with the fewest tokens. Medium reaches that recorded threshold in the least wall time. Sampling intervals limit precision. Ask why these answers differ.','Which model would you rent for a one-minute deadline?');
+slide('What did each model learn for its cost?','All three models face the same 442,368 held-out next-token questions. The test results were kept out of model selection.',()=>{
+table(['Model','Test loss ↓','Minutes','Tokens/sec¹','Peak GB','GPU time²'],sizes.map((n,i)=>{let m=M[n],last=m.history.at(-1);return [nms[i],m.test.toFixed(3),(last.seconds/60).toFixed(2),fmt(Math.round(last.tokens/last.seconds)),(m.peak_bytes/1e9).toFixed(2),'$'+(last.seconds*1.34/3600).toFixed(3)]}));
+$('tools').innerHTML='<span class="faint">¹ End-to-end training average. &nbsp; ² Estimated at $1.34/hour, excluding setup and transfers.</span>'},
+'Test loss is the average negative log probability of the real next token, in nats. The reported peak is allocated PyTorch memory, including evaluation. The GPU-time column estimates compute during each training interval. See the report for the account balance change including preparation and other experiments.');
+slide('How much did the last quarter buy?','Each quarter uses about 67 million tokens. We compare the improvement in held-out validation loss over two equal spans.',()=>{
+let rows=sizes.map((n,i)=>{let m=M[n],h=m.history;let at=k=>h.reduce((a,b)=>Math.abs(b.step-k)<Math.abs(a.step-k)?b:a).val;return [nms[i],at(0).toFixed(3),at(4096).toFixed(3),at(12288).toFixed(3),at(16384).toFixed(3),(at(12288)-at(16384)).toFixed(3)]});
+table(['Model','Start','25%','≈75%','Finish','Last gain'],rows)},
+'Use the nearest recorded point to 75%. The first quarter includes learning basic word frequencies. Later improvements may be small in average loss and still change story quality. The decaying learning rate also affects this comparison.','Would you keep training or try a different model?');
+
+section='07    /    Can we trust the score?';
+const cases=['baseline','no_position','no_attention','no_mlp','no_residual','peek','repeat'];
+const labNames=['Intact model','No positions','No attention','No feed-forward','No shortcuts','Future visible','Repeated data'];
+function meanLine(c,key){let rs=D.ablations.filter(r=>r.case===c);return rs[0].history.map((h,i)=>[h.step,(h[key]+rs[1].history[i][key])/2])}
+function mystery(c,key,tag,color){return {name:tag,c:color,points:meanLine(c,key)}}
+slide('Mystery run A looks almost perfect','Both models get the same validation text. Run A makes almost no mistakes. What would you check first?',()=>{
+choices(['Initial scores','Restore the mask'],n=>{
+chart([mystery('baseline','val','Normal',G),mystery('peek',n?'val':'apparent',n?'Masked':'Run A',Y)],{xmax:1024,ymin:0,ymax:Math.ceil(Math.max(9,...meanLine('peek',n?'val':'apparent').map(p=>p[1]))),xticks:[0,256,512,768,1024],yticks:[0,2,4,6,8],xlabel:'Training updates',ylabel:n?'Validation loss with future words hidden':'Reported validation loss'})})},
+'Show the first chart before revealing the intervention. The bidirectional control sees future input tokens, including most target labels. Restoring causal evaluation exposes the damage. Ask why a held-out split alone did not protect us. Verify the future-change test in cell 11.','What happens when it has to write from left to right?');
+slide('Mystery run B knows its training text','This model alternates between two fixed batches. It keeps practicing the same 32,768 token positions.',()=>{
+choices(['Training loss','Add validation loss'],n=>{
+let lines=[mystery('repeat','train','Practice',G)];if(n)lines.push(mystery('repeat','val','Unseen',Y));
+chart(lines,{xmax:1024,ymin:0,ymax:11,xticks:[0,256,512,768,1024],yticks:[0,2,4,6,8,10],xlabel:'Training updates',ylabel:'Average loss  /  mean of two starts'})})},
+'The training points are single pre-update batches. Validation uses the same 32,768 unseen token positions at each check. A gap between practice and fresh material is evidence of overfitting. This is deliberately extreme.','When would you stop the run?');
+slide('Which part of the model matters most?','We bypass one operation at a time, then check the same unseen text after 1,024 updates. The two starts share the same data.',()=>{
+choices(['Predict','Reveal the scores'],n=>{
+let vals=cases.slice(0,5).map(c=>meanLine(c,'val').at(-1)[1]);
+canvas(arr(5,i=>{let y=65+i*79;return t(351,y+8,labNames[i],F,31,'end')+(n?bar(389,y-22,vals[i]/Math.max(...vals)*675,40,i?Y:G,i*.13)+t(1179,y+9,vals[i].toFixed(3),i?Y:G,31,'middle','mono'):t(715,y+10,'?',Q,32))})+head(693,433,'Mean validation loss  /  lower is better'))})},
+'An ablation asks what changes when we remove one component. Identical initialization for remaining weights, one recipe and a fixed token budget. Removing attention or the feed-forward network changes active parameter count and speed. A longer run or a retuned recipe could change the ranking.','Why can a model without an explicit position table still learn something?');
+section='08    /    Listen to the models';
+slide('Rewind the small model','Same story starter, seed and sampling settings. Only the learned weights change.',()=>{
+let snaps=S.snapshots;input('Saved step',0,snaps.length-1,snaps.length-1,1,i=>{
+let snap=snaps[i],s=snap.samples[0],r=S.history.find(x=>x.step===snap.step);
+pair(`<div class="label">STEP ${fmt(r.step)}</div><div class="big">${(r.tokens/1e6).toFixed(2)}M</div><p class="faint">tokens read</p><br><p>Validation loss <span class="accent">${r.val.toFixed(3)}</span></p>`,
+`<p class="quote" style="font-size:1.97cqw"><span class="mint">${esc(s.prompt)}</span>${esc(short(s.text,205))}</p>`);return 'Step '+fmt(snap.step)
+})},'Start at the right, rewind to step zero and move forward. Ask for the first point where spelling, grammar or character continuity sounds convincing. A single sample cannot establish a capability threshold. Early byte output may include replacement characters.');
+function short(s,n){return s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'…':s}
+slide('How adventurous should the model be?','Temperature changes how we sample. All six continuations come from the same final medium model.',()=>{
+let rows=A.heat;input('Temperature',0,rows.length-1,2,1,i=>{
+let r=rows[i];pair(`<p class="quote" style="font-size:1.97cqw"><span class="mint">${esc(r.prompt)}</span>${esc(short(r.text,195))}</p>`,
+'<div class="label">NEXT TOKEN  /  FIRST FIVE CHOICES</div>'+r.best.slice(0,5).map(([token,p])=>`<div style="display:grid;grid-template-columns:26% 52% 20%;gap:1%;font-size:1.5cqw;margin:1.2cqw 0;align-items:center"><span class="mono">${esc(token)}</span><div style="background:#243947"><div class="bar" style="height:1.3cqw;width:${p*100}%;background:${Y}"></div></div><span style="text-align:right">${prob(p)}</span></div>`).join(''));return r.t===0?'0  ·  greedy':r.t.toFixed(1)})},
+'For a positive temperature, divide scores by the temperature and apply softmax. Top k keeps only the 50 strongest candidates in this example. A fixed seed isolates the change in the sampling distribution. Switch to Live writing to try student prompts.');
+slide('Who owns the red ball?','We vary the names, colors and order of the correct answer. Each model chooses between two color tokens.',()=>{
+choices(['Try it','See the results'],n=>{
+if(!n){canvas(t(660,107,'Lily had a red ball. Tom had a blue ball.',F,51,'middle','serif')+t(660,198,'They went to play in the park.',Q,46,'middle','serif')+t(660,290,'Lily had a …',G,55,'middle','serif')+word(541,386,'red',Y)+word(783,386,'blue',B));return}
+table(['Filler sentences','Small','Medium','Large','Guessing'],[0,3,8].map(g=>[g,...sizes.map(n=>{let r=M[n].memory.filter(r=>r.gap===g);return r.filter(x=>x.correct).length+' / '+r.length}),'16 / 32']))})},
+'The actual prompt repeats the filler sentence zero, three or eight times. Thirty-two related templates per length are a small diagnostic. A score of 50% could hide always preferring the most recent color. Look at first and second owner accuracy separately in the report.','Does the best storyteller always have the best memory?');
+slide('Why does it answer like a storybook?','A text model learns to continue the examples it sees. A question can become dialogue in a story.',()=>{
+let r=final('large').samples[4];pair('<div class="label">QUESTION</div><p class="quote mint">'+esc(r.prompt)+'</p>','<div class="label">LARGE MODEL  /  SAVED CONTINUATION</div><p class="quote" style="font-size:2cqw">'+esc(short(r.text,215))+'</p>')},
+'The model has seen story completions. It has no explicit instruction-following objective, retrieval system or factual guarantee. Instruction tuning later trains on examples of desired responses. Ask what data they would collect for a helpful assistant.');
+slide('What would you trust this model to do?','A good experiment connects a claim to a test. Pick one claim and design a way it could fail.',()=>{
+canvas(arr(3,i=>{let y=72+i*141;return pop(t(46,y,['It uses context.','It learned a pattern.','It is worth the cost.'][i],colors[i],39,'start','serif')+path(497,y-10,608,y-10,colors[i],.15*i)+t(659,y,['Swap one name. Does the answer change?','Try a story it never saw during training.','Compare quality at the same dollar budget.'][i],F,28,'start'),.21*i)}))},
+'Exit ticket. Ask each student to name the training target, one way to catch a broken model and one reason to choose a smaller network. Then invite the class to choose a follow-up experiment.','What result would change your mind?');
+section='Appendix    /    For the curious';
+slide('Follow the tensor shapes','The medium run uses B = 64 rows, T = 256 positions, C = 384 features and H = 6 heads.',()=>{
+table(['Operation','Output shape','What changed?'],[['Token IDs','[64, 256]','One number per position'],['Lookup + position','[64, 256, 384]','One vector per position'],['Each of Q, K, V','[64, 6, 256, 64]','Split into six heads'],['Attention scores¹','[64, 6, 256, 256]','Compare each pair'],['Joined output','[64, 256, 384]','Put the heads together'],['Vocabulary scores','[64, 256, 4096]','One score per choice']]);$('tools').innerHTML='¹ Logical shape. FlashAttention can avoid storing the entire grid.'},
+'The last tensor has over 67 million numbers. During inference we need only the last position to choose the next token. Compare the full forward pass with last_only=True in model.py.');
+slide('Where did the evidence come from?','The lesson combines an eight-feature teaching example with measurements from real training runs.',()=>{
+pair('<div class="label">DATA AND METHOD</div><p class="quote">Eldan &amp; Li, <i>TinyStories</i> (2023)</p><p class="faint">arXiv 2305.07759</p><br><p>Hugging Face · roneneldan/TinyStories<br>Revision f54c09fd · train shards 0–2</p>','<div class="label">REPRODUCE THE FIGURES</div><p>Run data and experiment settings</p><p class="mono mint">runs/ &nbsp; · &nbsp; measurements/</p><br><p>Training code and tensor walkthrough</p><p class="mono mint">model.py &nbsp; · &nbsp; tensor_lab.py</p><br><p>See the experiment report for limits.</p>')},
+'Original references include Vaswani et al., Attention Is All You Need, and Dao et al., FlashAttention. The instructor guide lists sources and commands. All model weights were initialized from scratch.');
+let i=Math.min(slides.length-1,Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+function show(n){
+ i=Math.min(slides.length-1,Math.max(0,n));let s=slides[i];
+ $('part').textContent=s.section;$('num').textContent=String(i+1).padStart(2,'0')+'   /   '+slides.length;
+ $('title').innerHTML=s.head;$('sub').textContent=s.sub;$('tools').textContent=s.ask;$('art').innerHTML='';
+ $('progress').style.width=(i+1)/slides.length*100+'%';s.art();
+ history.replaceState(null,'','#'+(i+1));$('prev').disabled=i===0;$('next').disabled=i===slides.length-1
+}
+function dialog(html){$('details').innerHTML=html;$('modal').showModal()}
+$('notes').onclick=()=>dialog('<h2>Teaching notes</h2><p>'+esc(slides[i].note)+'</p>');
+$('toc').onclick=()=>dialog('<h2>Contents</h2>'+slides.map((s,j)=>(slides[j-1]?.section!==s.section?'<p style="margin-top:1em;color:var(--mint)">'+s.section+'</p>':'')+`<button class="jump" onclick="$('modal').close();show(${j})">${j+1}　${s.head}</button>`).join(''));
+$('prev').onclick=()=>show(i-1);$('next').onclick=()=>show(i+1);$('replay').onclick=()=>show(i);
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.onkeydown=e=>{
+if($('modal').open){if(e.key.toLowerCase()==='n')$('modal').close();return}
+if(e.target.tagName==='INPUT'&&['ArrowRight','ArrowLeft'].includes(e.key))return;
+if(e.key===' '&&e.target.tagName==='BUTTON')return;
+if(['ArrowRight',' ','PageDown'].includes(e.key)){e.preventDefault();show(i+1)}
+if(['ArrowLeft','PageUp'].includes(e.key))show(i-1);
+if(e.key==='Home')show(0);if(e.key==='End')show(slides.length-1);
+if(e.ctrlKey||e.metaKey||e.altKey)return;
+let k={n:'notes',f:'full',r:'replay',c:'toc'}[e.key.toLowerCase()];if(k)$(k).click()
+};show(i)
+</script></body></html>
