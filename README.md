@@ -2,6 +2,13 @@
 
 A two-hour, beginner-friendly class on pretraining a language model. Three decoder-only Transformers read **268,435,456 TinyStories tokens apiece**. Everything in the lesson is built around one question. How can predicting the next piece of a sentence teach a model to write a story?
 
+[Open the course homepage](https://dewansa.github.io/tiny-llm/). Engineers new to machine learning can choose either 90-minute lecture, then train a small GPT in a 50-minute CPU lab.
+
+- [Programming track](https://dewansa.github.io/tiny-llm/Beginner-Programming.html) follows a batch through PyTorch with interactive tensor diagrams.
+- [Math track](https://dewansa.github.io/tiny-llm/Beginner-Math.html) builds the training objective from conditional probability and derives the gradient.
+
+Both decks include a downloadable copy of [train_tiny.py](train_tiny.py). With PyTorch installed, run `python train_tiny.py` for the default experiment or `python train_tiny.py --memorize` for the fixed-batch comparison. After editing the slides or trainer, run `python lectures.py` to regenerate both HTML files.
+
 **Start with [Beginner.html](https://github.com/dewansa/tiny-llm/releases/download/v1.1.0/Beginner.html)**. Save the file, then open it in a browser. This illustrated, self-contained reading lesson starts with one prediction and a map of the whole network. Its exercises use the same measured values as the notebook. No installation, instructor or internet connection is needed after download.
 
 **[Get the classroom release](https://github.com/dewansa/tiny-llm/releases/tag/v1.1.0)**. Download **Classroom.zip** for CPU inference and the notebook, or download the self-contained HTML files for a projector. Unzip before opening. No account or server is needed for the saved demonstrations. The source-only checkout can regenerate the HTML and run the tensor lab. Live inference needs the release weights.
