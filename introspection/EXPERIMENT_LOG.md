@@ -47,3 +47,7 @@ The same-alphabet test fails even on a visible star for renaming (27.3%). It is 
 ## 08:24–08:28 • Larger checkpoint
 
 Pinned Qwen3-32B, no thinking, same vocabulary hash. Eight dev settings selected layer 3 and strength 6. On 96 held-out blocks the direct query with a table scored 21.32%, lookup 19.60%, binary 40.23%. Correct written letter 99.8%. Negative tracking is especially clear under the second format. Did not meet prespecified direct gate. Do not call this a scale replication of a conversion-specific deficit. Scheduled tests without the table, with a delayed question, and with reversed instructions.
+
+## 08:28–08:31 • Follow-up stress tests
+
+The two-choice test produced a strong digit bias and a weak star control. Corrected the expected row count in local analysis (12,288). A star at the last position merged with a following newline, failing the donor equal-length assertion before any donor run. Added a fixed END delimiter in the marked-word condition, resumed without duplicating reversal rows. All three off-diagonal donor positions, new lists, new unscreened edits and next-best 192 confirm donor-letter attraction and donor-digit suppression relative to heads 8/16. Marked-word letter transfer is substantially larger. These heads are useful for ordinary cue reading too. Launched the independent late-cache experiment. Checked both initial figures after rendering.

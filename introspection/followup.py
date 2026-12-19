@@ -27,6 +27,7 @@ def starred(r,items,code,order,t,mode,i):
  p=form(r,items,code,order,t,mode)
  text=r.t.decode(p['ids'])
  body=text.split('<|im_start|>user\n')[-1].split('<|im_end|>')[0]
+ body=body.replace(' '+items[3]+'\n',' '+items[3]+' END\n')
  body=body.replace(' '+items[i]+' ',' '+items[i]+' * ').replace(' '+items[i]+'\n',' '+items[i]+' *\n')
  body=body.replace('affected','marked').replace('disturbed','marked')
  assert body.count('*')==1

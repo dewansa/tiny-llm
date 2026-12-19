@@ -1,7 +1,7 @@
 from analyze import *
 
 def reversal():
- d=scored('reversal',6144)
+ d=scored('reversal',12288)
  assert d[d.kind!='star'].groupby(['kind','mode','j','m','inv']).digest.nunique().eq(1).all()
  d['site']=(d.pred==d.target).astype(float)
  d['signed']=[z[t]-z[1-t] for z,t in zip(d.z,d.target)]
