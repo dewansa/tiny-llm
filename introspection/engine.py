@@ -72,7 +72,7 @@ class Run:
    self.cache[tokens]=c.to_legacy_cache()
   return DynamicCache.from_legacy_cache(tuple(tuple(x.expand(n,-1,-1,-1) for x in pair)
              for pair in self.cache[tokens]))
- def forward(self,batch,layer=3,patch=None,cache=True):
+ def forward(self,batch,layer=3,patch=None,cache=True,keep=False):
   # Each item has token ids, prefix length, injection column, vector name and multiplier.
   k=batch[0]['k'] if cache else 0
   ids=torch.tensor([b['ids'][k:] for b in batch],device='cuda')
@@ -91,7 +91,9 @@ class Run:
   hooks=[] if layer<0 else [self.m.layers[layer].register_forward_hook(inject)]
   if patch is not None:hooks.extend(patch(self,batch,k))
   try:
-   h=self.m(ids,use_cache=bool(k),past_key_values=past).last_hidden_state[:,-1,:]
+   result=self.m(ids,use_cache=bool(k) or keep,past_key_values=past)
+   if keep:return result.past_key_values.to_legacy_cache()
+   h=result.last_hidden_state[:,-1,:]
    y=self.net.lm_head(h).float()
   finally:
    for hook in hooks:hook.remove()
