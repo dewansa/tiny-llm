@@ -60,7 +60,7 @@ class Run:
    for word,x in zip(words,v):self.dirs[l,word]=x
   print('extracted',len(words),layers,round(time.time()-self.start,1))
  def vector(self,l,w):
-  if w.startswith('rand'):
+  if re.fullmatch(r'rand[0-9]+',w):
    g=torch.Generator(device='cuda').manual_seed(int(w[4:]))
    return F.normalize(torch.randn(self.net.config.hidden_size,generator=g,device='cuda'),dim=0)
   return self.dirs[l,w]
