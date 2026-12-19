@@ -43,3 +43,7 @@ Cue conflict favors the flag even when the hidden position is requested. Norm-ma
 ## 08:23–08:25 • Revision prompted by a fixed reply
 
 The same-alphabet test fails even on a visible star for renaming (27.3%). It is a weak control. More importantly, the extra-turn experiment found 34.08% when the first reply is forced to "?", and 30.60% with "...". This was unexpected given the 24.59% inline placeholder. The multi-turn version may carry forward a prediction already almost emitted. The codebook was present during that first prediction. Plan an independent bank, a truly delayed mapping, and a causal cache cut to see what remains sufficient.
+
+## 08:24–08:28 • Larger checkpoint
+
+Pinned Qwen3-32B, no thinking, same vocabulary hash. Eight dev settings selected layer 3 and strength 6. On 96 held-out blocks the direct query with a table scored 21.32%, lookup 19.60%, binary 40.23%. Correct written letter 99.8%. Negative tracking is especially clear under the second format. Did not meet prespecified direct gate. Do not call this a scale replication of a conversion-specific deficit. Scheduled tests without the table, with a delayed question, and with reversed instructions.
