@@ -66,3 +66,27 @@ def source():
   fig.text(x,.70,lab,color=col,fontsize=9)
  save(fig,'sources','A uses only disagreement trials. B uses the next position as donor at block 24 in format 0. Dashed lines mark uniform choice.')
 if __name__=='__main__':first();source()
+
+def cache_plot():
+ from matplotlib.patches import Rectangle
+ fig=plt.figure(figsize=(11.5,6))
+ title(fig,'Which cached positions support a later lookup?','Each row replays the same hidden edit. Filled cells retain the edited run’s keys and values. Pale cells use the clean twin.')
+ a=fig.add_axes([.225,.20,.315,.49])
+ ax=fig.add_axes([.615,.20,.33,.49])
+ names=['Full cache','Without readout','Early only','Later window only','Readout only','Fixed reply only','Clean cache']
+ masks=['1111','1101','1000','0111','0010','0001','0000']
+ kinds=['full','minus','early','window','readout','reply','sham']
+ a.set(xlim=(0,4),ylim=(6.5,-.5));a.set_xticks([]);a.set_yticks(range(7),names);a.tick_params(length=0,pad=10)
+ cols=[blue,teal,orange,navy]
+ for j,name in enumerate(['Through\nword D','Later\nrequest','Readout\ntoken','Forced\n“?”']):
+  a.text(j+.5,-.74,name,ha='center',va='bottom',fontsize=9,color=cols[j],weight='bold')
+ for i,mask in enumerate(masks):
+  for j,flag in enumerate(mask):
+   a.add_patch(Rectangle((j+.035,i-.30),.93,.60,fc=cols[j] if flag=='1' else '#E8EDF3',ec='none'))
+ axes(ax,['']*7,[22,35],[22,25,28,31,34])
+ ax.set_title('Correct digit on turn two',loc='left',pad=14)
+ vals=tab('cache',mode='lookup',arm='ask').set_index('kind')
+ for i,k in enumerate(kinds):
+  draw(ax,vals.loc[k],i,[navy,navy,blue,teal,orange,navy,grey][i],txt=34.8)
+ save(fig,'cache','Qwen3-4B · 128 blocks · 95% block intervals. The codebook is revealed after “?”. The readout predicts the first answer before it is replaced.')
+if __name__=='__main__':cache_plot()
