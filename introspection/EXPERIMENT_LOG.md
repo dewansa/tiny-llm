@@ -59,3 +59,7 @@ The two-choice test produced a strong digit bias and a weak star control. Correc
 ## 08:34–08:38 • Diagnostics
 
 Larger checkpoint reached 41.67% direct under its calibration wording but 25.0% with the new no-table phrasing. Fully delayed '?' did not yield a reliable positive signal and frequently generated a non-digit first token. Larger-model reversal had a much stronger star control. For 4B added post-hoc randomized local labels, single position and successor transplants, a salience prompt, two competing columns, simple conversion wording and a crossed source challenge. These use the second confirmation's blocks. They diagnose the earlier effects and are not fresh confirmation. Assembled the analysis and figures from raw logits.
+
+## 08:39–08:41 • Closeout
+
+Verified uncompressed hashes against the worker for 25 retained files and one excluded early attempt. Deleted the pod and confirmed absence via v2 and GraphQL. Verified 668,596 retained IDs and reproduced the estimates and all three PNG checksums from the archive. The shuffled two-column test showed weak task dependence, but a competing visible flag dominated the delayed query. Closed GPU work because further prompt variations on these checkpoints would not resolve the salience alternative. A new family and matched-impact protocol would be more informative. Final documentation and GitHub verification followed after workspace reconnection.
