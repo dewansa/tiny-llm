@@ -1,0 +1,102 @@
+{
+  "baseline": {
+    "rows": 1680,
+    "sha256_uncompressed": "c2a8893bca2180a7533ad3c9b00dabc43efd516bdfd8b4d9c39c440f61857086"
+  },
+  "cache": {
+    "rows": 38912,
+    "sha256_uncompressed": "9d806869f2720eaac66565236835957dbc8cd0d9495f28d513dc699a0cabfa39"
+  },
+  "cache_bank": {
+    "rows": 40960,
+    "sha256_uncompressed": "80daa02246ae36b8abaf58b48c9a76078beafb5479653e289edfcbfc421198c8"
+  },
+  "challenge": {
+    "rows": 30720,
+    "sha256_uncompressed": "33dbb489f7c816bb6e44ed2992825c7b6de7f72a304fb8e39cef7f66d6a4491a"
+  },
+  "competition": {
+    "rows": 24576,
+    "sha256_uncompressed": "a4f4a9ae918aa3b558c1352cda100d8c6b5649ba4c4891c538e9ed3d6551e0de"
+  },
+  "controls": {
+    "rows": 49152,
+    "sha256_uncompressed": "95fbf5b38d4bbc021c9451a4e5c9cc53ce255552dd583ed8cbd83a6bb3fe6e83"
+  },
+  "development": {
+    "rows": 15552,
+    "sha256_uncompressed": "f7af4adc5cce01a197fd2c4263d4527d0dcd11be7807408a84f0955a5804223d"
+  },
+  "devpool": {
+    "rows": 32000,
+    "sha256_uncompressed": "59285899065d5f798066acd1b112cff50611be34e4daca10f9348544e5475fe2"
+  },
+  "donors": {
+    "rows": 64512,
+    "sha256_uncompressed": "30c665afb869809663fd49253b76d43d0aee907cc8bb7e728a833633cc593264"
+  },
+  "local": {
+    "rows": 83968,
+    "sha256_uncompressed": "6b33bfd28112bf9301b230caa245631b3b1d565860a3942719124cfa575dcc33"
+  },
+  "main": {
+    "rows": 49152,
+    "sha256_uncompressed": "bdeeffa535295a7d4590f94adb65cbc74d1bce2ecdd435a433cbbb84285755a6"
+  },
+  "new": {
+    "rows": 6144,
+    "sha256_uncompressed": "758d7a1cb2038611ee0794c117fb034a7b3e9820b8be29a779061d2840fc7072"
+  },
+  "patch": {
+    "rows": 18432,
+    "sha256_uncompressed": "33fb0d0e7f14b90d2166c4035bbec39e5fed70318bc1297dd0ffa257a16cff47"
+  },
+  "replicate": {
+    "rows": 4032,
+    "sha256_uncompressed": "21ab995beff760f2e2c0e8aeb4fb7f32c15d6cbfcd6b10b821a75ef8bc2bbb1a"
+  },
+  "reversal": {
+    "rows": 12288,
+    "sha256_uncompressed": "62206c33dd2167bad98e6119359b9a54eeee47daea48d4739a781fea83605ee5"
+  },
+  "scale": {
+    "rows": 12288,
+    "sha256_uncompressed": "3a9721bb9f11f8916276b80fc0c11c629c4a2eb33c92fafb3e6196122d3878a5"
+  },
+  "scale_bank": {
+    "rows": 6144,
+    "sha256_uncompressed": "f56029307300d03f2d6862d702b1bc32c0df9270ac9c8003ad47f6800d118964"
+  },
+  "scale_extra": {
+    "rows": 3840,
+    "sha256_uncompressed": "dd5b950f5a53edc65b86419d6e852c300a25f9d548ad2358096a2a6a74f84557"
+  },
+  "scale_flip": {
+    "rows": 6144,
+    "sha256_uncompressed": "fde2be114f754439ce3becc1e6331619f4c6ae5c2838c2e408f2591660d05f75"
+  },
+  "scale_relay": {
+    "rows": 5489,
+    "sha256_uncompressed": "70616d6c3bc458dba0e21643a274a3ac5549577685c974394a9191ea8a944047"
+  },
+  "scale_sweep": {
+    "rows": 5120,
+    "sha256_uncompressed": "2d59810c5f4c80f1dc00f8118fb6805f4b53c92127ffccd01121dd2f8fe85a64"
+  },
+  "screen": {
+    "rows": 7203,
+    "sha256_uncompressed": "35ec99e87f28f7580ecb69b375b3b6084c20736cc7f384abd4a8028a452218a2"
+  },
+  "source": {
+    "rows": 12288,
+    "sha256_uncompressed": "9a63f98e9a14dfacb1305343cde7b713e34c679cecaf2dd056db9320adeb687d"
+  },
+  "sweep": {
+    "rows": 10000,
+    "sha256_uncompressed": "ea31914648266b451cbbb95e36472ea4a01d968d395dffd9091d5df27e5b94ee"
+  },
+  "testpool": {
+    "rows": 128000,
+    "sha256_uncompressed": "022b6fbf6bc32bf110a96d11cb24b6b81ad50fba2453f01df29cad4132ea1f83"
+  }
+}
