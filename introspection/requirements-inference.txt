@@ -1,0 +1,9 @@
+# Install on runpod/pytorch:2.8.0-py3.11-cuda12.8.1-cudnn-devel-ubuntu22.04
+# Preserve its torch==2.8.0.dev20250319+cu128 build.
+accelerate==1.12.0
+transformers==4.57.3
+huggingface-hub==0.36.0
+numpy==2.1.2
+safetensors==0.8.0
+tokenizers==0.22.2
+regex==2026.12.19
