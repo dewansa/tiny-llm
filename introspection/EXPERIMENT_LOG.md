@@ -39,3 +39,7 @@ Alternative accounts to test next. The model might be able to reuse the answer s
 ## 08:21–08:22 • Interference and head swaps
 
 Cue conflict favors the flag even when the hidden position is requested. Norm-matched random edits and unscreened directions show only a small direct lift. The latter suppress the associated digit (20.25% correct, pair win 31.5%). This means a signed code association can survive even when useful reporting fails. The planned swap of layer 24 heads 29/31 increased donor-letter choices by 11.2 points and decreased donor-digit choices by 2.5 points. Floor, fixed cyclic donor and selective screening could distort this contrast. Additional tests should use all donor offsets, a fresh direction sample and instructions to select the opposite item.
+
+## 08:23–08:25 • Revision prompted by a fixed reply
+
+The same-alphabet test fails even on a visible star for renaming (27.3%). It is a weak control. More importantly, the extra-turn experiment found 34.08% when the first reply is forced to "?", and 30.60% with "...". This was unexpected given the 24.59% inline placeholder. The multi-turn version may carry forward a prediction already almost emitted. The codebook was present during that first prediction. Plan an independent bank, a truly delayed mapping, and a causal cache cut to see what remains sufficient.

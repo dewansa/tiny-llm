@@ -1,0 +1,13 @@
+# New confirmation after the question-mark result
+
+In an exploratory extra-turn test, a literal question mark instead of the answer recovered some lookup accuracy. This changes the interpretation of the original result. Is the previous answer computation reusable, or does the second turn simply look up the original anomaly again? A cache transplant can distinguish these routes. Freeze before the new screen and experiments. Same 4B checkpoint.
+
+Use disjoint vocabulary slices for a 2,048-direction two-cluster screen (original letter task) and 128 four-item test blocks. Select 128 by the previous score/tie rule. Repeat the original format 0 direct and lookup queries and the question-mark relay. Then introduce a stronger test. **Withhold the table and mapping request entirely until after the model has processed the first assistant header and a forced '?'.** No model-generated text. Cross all four positions with four balanced random bijections per block. Include independent table order, first-turn no-report instruction, explicit correct letter, and sham controls. Use a cache cut at the boundary after '?'.
+
+Let R be the last prompt token before '?', where the model predicts a position. It carries the same visible token across interventions. Let E cover the prefix through the last candidate. W is everything after E through '?'. Mix all-layer K/V tensors at identical absolute positions, without recomputing any earlier positions.
+
+* Full, sham, E only and W only (other positions from sham) test whether late states can carry the location without direct access to the edit site.
+* R only, full minus R and '?' only isolate candidate carriers. Test swapping R between two different edits as well. An effect for R by itself would demonstrate causal reuse of an answer-position trace. It would not establish a second-order representation. Off-distribution hybrids can fail for reasons unrelated to use. A positive result is easier to interpret.
+* As secondary probes, use a fresh binary grouping and a two-table composition supplied after the fixed reply. Assess downstream competence with correct text and check generalization to a fixed non-answer other than '?'.
+
+Five confirmatory contrasts with two-sided 99% paired block bootstrap intervals as before. (1) Original '?' minus one-step lookup. (2) Fully delayed '?' minus .25. (3) W only minus .25. (4) R only minus .25. (5) Full minus full without R. Require positive lower bounds for positive evidence. Report each independently, regardless of the others. Other measurements are exploratory. Check sham at chance, explicit lookup above 90%, and alignment of full-cache and uncut scoring. No inference about consciousness.
