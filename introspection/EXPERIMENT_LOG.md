@@ -29,3 +29,9 @@ Test-pool word "randomly" shared a prefix with seeded random-vector IDs and stop
 ## 08:17–08:18 • Baseline gate
 
 Finished 128,000 screening trials. Cache-vs-full agreement 64/64 on selected ten-way cases, some bf16 numerical variation. Zero-strength edit identical to unhooked full run. Fresh 192-cluster baseline 37.55% top-1 including none, 68.02% restricted to ten positions, 93.23% clean none. Published phenomenon reproduced qualitatively with weaker accuracy and fewer screened words. Main job in progress. Wrote scale plan, including pairwise log-odds diagnostic to test the competing explanation of output preferences swamping routed evidence.
+
+## 08:19–08:20 • Registered readout and second review
+
+Main 49,152 forwards complete. First control job stopped in row construction (duplicate mode keyword from development prompt), before any controls were emitted. Removed redundant field and restarted. Paired primary estimates found 37.86% direct, 24.28% late, 37.73% own report and 24.59% blank. Wrong reports were followed 99.12% of the time. Diagnostic win rate 45.5% for lookup suggests occasional active avoidance. Concern about constrained scoring is real. Format 1 often produced a non-answer first. Format 0 emitted digits on 3071/3072 lookup trials and also failed.
+
+Alternative accounts to test next. The model might be able to reuse the answer silently if given an extra turn to form it. Direct and mapped responses use different alphabets. Test the same alphabet with a random permutation, score old versus new label in conflict, and compare a visible marker at the original site. Probe the effect of merely inserting a fixed answer slot versus writing the actual prediction.

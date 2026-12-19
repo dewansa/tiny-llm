@@ -48,6 +48,7 @@ def form(r,items,code,order,t,mode,cue=''):
  return prompt(r,head,body,items,labels)
 
 def quadruplet(p,j,w,m,code,order,t,mode,cue='',kind='concept',alpha=3,layer=3):
+ p={k:v for k,v in p.items() if k!='mode'}
  labs=p['labels'].split()
  for i in range(4):
   y=i if labs[0]=='A' else (int(code[i])-1 if labs[0]=='1' else int(int(code[i])>2))

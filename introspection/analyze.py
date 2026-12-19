@@ -43,8 +43,8 @@ def check(d):
   assert len(g)%4==0
   a=g.groupby(['j','m']).agg({'i':'nunique','digest':'nunique'})
   assert (a.i==4).all() and (a.digest==1).all(),k
-def relays(d):
- check(d)
+def relays(d,partial=False):
+ check(d[d['mode']!='relay'] if partial else d)
  keys=['j','t','m','i']
  a=d[d['mode']=='direct'].set_index(keys)
  b=d[d['mode']=='lookup'].set_index(keys)
@@ -63,7 +63,7 @@ def relays(d):
   z=f.set_index(keys+['cue']).loc[idx].reset_index('cue')
   assert z.index.equals(a.index)
   out.append(z.assign(arm=label))
- out.append(f[(f.cue!='?')&(f.cue!=f.i.map(dict(enumerate('ABCD'))))].set_index(keys).assign(arm='wrong'))
+ if not partial:out.append(f[(f.cue!='?')&(f.cue!=f.i.map(dict(enumerate('ABCD'))))].set_index(keys).assign(arm='wrong'))
  return pd.concat(out).reset_index()
 def primary(d,folder):
  u=relays(d)
