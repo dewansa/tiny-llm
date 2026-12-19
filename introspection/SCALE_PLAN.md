@@ -1,0 +1,8 @@
+# Exploratory replication at larger scale
+
+Written during the 4B run, after checking the new ten-way baseline and before analyzing main accuracy. Main motivation is the pilot's poor delayed scores. Use Qwen3-32B with thinking disabled, no weights changed. Context and post-training differ. This comparison cannot identify a causal effect of parameter count.
+
+* Dev-only sweep on two fresh clusters using the four-way localization template without a table, with 48 strong 4B development words and 32 other words. Choose highest direct accuracy from blocks 1, 3, 6 and 10 and strengths 3 and 6. Break ties by higher centered margin, then lower layer and strength.
+* Screen a fresh subset of 768 test-bank words on two other four-way calibration clusters by direct hits and margin. Keep the best 96. This favors the larger model on the direct task. Require held-out direct above chance to diagnose a conversion loss.
+* Use the first 96 held-out clusters with both prompt formats. Evaluate four bijections and balanced partitions as before. Check oracle, placeholder and own-report relays by evaluating just the required letters. No retuning if the result differs. Allow reduction in batch size for memory. Treat intervals as descriptive. 
+* For both scales, supplement greedy accuracy with a pair contrast. If the hidden position switches from i to j at identical text, does the logit difference between the correct codes for i and j move in the correct direction? Score strict wins plus half ties across all unequal target pairs. This is privileged post-processing that removes stable output preferences. Report the unadjusted model decisions alongside it. Use one unit per direction and cluster.

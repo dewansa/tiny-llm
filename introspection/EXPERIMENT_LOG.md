@@ -25,3 +25,7 @@ Started a disjoint **calibration only** pass scoring 6400 new words on two old 1
 ## 08:15–08:16 • Calibration recovery
 
 Test-pool word "randomly" shared a prefix with seeded random-vector IDs and stopped the run after 59,712 complete rows. Narrowed the match to rand followed by digits only. No incomplete batch appended. Resumed the remaining 68,288 rows. Added an automatic completion check before starting confirmation. Downloading Qwen3-32B for a separate scale test because the four-way pilot suggests a large local-to-late bottleneck, potentially a small-model limitation.
+
+## 08:17–08:18 • Baseline gate
+
+Finished 128,000 screening trials. Cache-vs-full agreement 64/64 on selected ten-way cases, some bf16 numerical variation. Zero-strength edit identical to unhooked full run. Fresh 192-cluster baseline 37.55% top-1 including none, 68.02% restricted to ten positions, 93.23% clean none. Published phenomenon reproduced qualitatively with weaker accuracy and fewer screened words. Main job in progress. Wrote scale plan, including pairwise log-odds diagnostic to test the competing explanation of output preferences swamping routed evidence.
